@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import FileAttachments from '@/components/shared/FileAttachments';
 import PropertyMediaGallery from '@/components/properties/PropertyMediaGallery';
+import IntelligentPropertiesDashboard from '@/components/properties/IntelligentPropertiesDashboard';
 
 const PROPERTY_TYPES = {
   single_family: 'Single Family',
@@ -38,6 +39,18 @@ export default function Properties() {
   const { data: tenants = [] } = useQuery({
     queryKey: ['Tenant'],
     queryFn: () => base44.entities.Tenant.list(),
+    initialData: [],
+  });
+
+  const { data: maintenanceRequests = [] } = useQuery({
+    queryKey: ['MaintenanceRequest'],
+    queryFn: () => base44.entities.MaintenanceRequest.list(),
+    initialData: [],
+  });
+
+  const { data: rentPayments = [] } = useQuery({
+    queryKey: ['RentPayment'],
+    queryFn: () => base44.entities.RentPayment.list(),
     initialData: [],
   });
 
@@ -90,20 +103,30 @@ export default function Properties() {
         </Button>
       </PageHeader>
 
-      {properties.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 text-center">
-            <Building2 className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="font-semibold mb-1">No properties yet</h3>
-            <p className="text-sm text-muted-foreground mb-4">Add your first rental property to get started.</p>
-            <Button onClick={openCreate} variant="outline" className="gap-2">
-              <Plus className="w-4 h-4" /> Add Property
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {properties.map(p => (
+      <IntelligentPropertiesDashboard
+        properties={properties}
+        tenants={tenants}
+        maintenanceRequests={maintenanceRequests}
+        rentPayments={rentPayments}
+      />
+
+      <div className="mt-8">
+        <PageHeader title="All Properties" description={`${properties.length} properties in portfolio`} />
+        
+        {properties.length === 0 ? (
+          <Card>
+            <CardContent className="py-16 text-center">
+              <Building2 className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
+              <h3 className="font-semibold mb-1">No properties yet</h3>
+              <p className="text-sm text-muted-foreground mb-4">Add your first rental property to get started.</p>
+              <Button onClick={openCreate} variant="outline" className="gap-2">
+                <Plus className="w-4 h-4" /> Add Property
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {properties.map(p => (
             <Card key={p.id} className="hover:shadow-md transition-shadow overflow-hidden">
               {p.media?.[0] && (
                 <div className="h-36 w-full overflow-hidden bg-muted">
