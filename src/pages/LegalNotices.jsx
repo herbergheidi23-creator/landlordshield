@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
+import LegalNoticePDF from '@/components/legal/LegalNoticePDF';
 import { format, addDays } from 'date-fns';
 
 const NOTICE_TYPES = {
@@ -143,13 +144,16 @@ Requirements:
                       </div>
                       {n.reason && <p className="text-xs text-muted-foreground mt-1">{n.reason}</p>}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
+                      <LegalNoticePDF
+                        notice={n}
+                        tenant={tenant(n.tenant_id)}
+                        property={properties.find(p => p.id === n.property_id)}
+                      />
                       {n.status === 'generated' && (
-                        <Dialog>
-                          <Button size="sm" variant="outline" className="gap-1" onClick={() => setShowPreview(n)}>
-                            <Send className="w-3.5 h-3.5" /> Mark Served
-                          </Button>
-                        </Dialog>
+                        <Button size="sm" variant="outline" className="gap-1" onClick={() => setShowPreview(n)}>
+                          <Send className="w-3.5 h-3.5" /> Mark Served
+                        </Button>
                       )}
                     </div>
                   </div>
