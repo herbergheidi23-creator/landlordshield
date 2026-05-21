@@ -8,13 +8,15 @@
     "tenant_id": {
       "type": "string"
     },
-    "category": {
+    "priority": {
       "type": "string",
       "enum": [
-        "life_health_safety",
-        "standard"
+        "low",
+        "medium",
+        "high"
       ],
-      "description": "Emergency or standard repair"
+      "default": "medium",
+      "description": "Priority level of the maintenance request"
     },
     "title": {
       "type": "string"
@@ -32,13 +34,12 @@
     "status": {
       "type": "string",
       "enum": [
-        "submitted",
-        "acknowledged",
+        "pending",
         "in_progress",
-        "completed",
-        "disputed"
+        "resolved"
       ],
-      "default": "submitted"
+      "default": "pending",
+      "description": "Current status of the request"
     },
     "submitted_at": {
       "type": "string",
@@ -52,11 +53,17 @@
       "type": "string",
       "description": "Landlord action plan"
     },
-    "completed_at": {
+    "resolved_at": {
       "type": "string",
       "description": "When repair was completed"
     },
     "completion_notes": {
+      "type": "string"
+    },
+    "contractor_name": {
+      "type": "string"
+    },
+    "contractor_license": {
       "type": "string"
     },
     "invoice_urls": {
@@ -65,16 +72,6 @@
         "type": "string"
       },
       "description": "Uploaded repair invoices"
-    },
-    "contractor_name": {
-      "type": "string"
-    },
-    "contractor_license": {
-      "type": "string"
-    },
-    "deadline_hours": {
-      "type": "number",
-      "description": "24 for emergency, 72 for standard"
     },
     "attachments": {
       "type": "array",
@@ -95,7 +92,7 @@
   "required": [
     "property_id",
     "tenant_id",
-    "category",
+    "priority",
     "title"
   ]
 }
