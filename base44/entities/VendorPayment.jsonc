@@ -1,0 +1,142 @@
+{
+  "name": "VendorPayment",
+  "type": "object",
+  "properties": {
+    "vendor_id": {
+      "type": "string",
+      "description": "Reference to Vendor"
+    },
+    "maintenance_request_id": {
+      "type": "string",
+      "description": "Reference to MaintenanceRequest"
+    },
+    "property_id": {
+      "type": "string",
+      "description": "Reference to Property"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Payment amount"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of services rendered"
+    },
+    "invoice_number": {
+      "type": "string",
+      "description": "Vendor invoice number"
+    },
+    "invoice_url": {
+      "type": "string",
+      "description": "URL of uploaded invoice"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "paid"
+      ],
+      "default": "pending",
+      "description": "Payment status"
+    },
+    "issued_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Invoice issue date"
+    },
+    "paid_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date payment was made"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "vendor_id",
+    "amount",
+    "description"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

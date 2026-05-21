@@ -16,6 +16,7 @@ import {
   LazyTenants, 
   LazyMaintenance, 
   LazyVendors, 
+  LazyVendorPortal,
   LazyInspections, 
   LazyDeposits, 
   LazyRentStrikes, 
@@ -64,6 +65,7 @@ const AuthenticatedApp = () => {
         <Route path="/tenants" element={<LazyPage Component={LazyTenants} />} />
         <Route path="/maintenance" element={<LazyPage Component={LazyMaintenance} />} />
         <Route path="/vendors" element={<LazyPage Component={LazyVendors} />} />
+        <Route path="/vendor-portal" element={<LazyPage Component={LazyVendorPortal} />} />
         <Route path="/inspections" element={<LazyPage Component={LazyInspections} />} />
         <Route path="/deposits" element={<LazyPage Component={LazyDeposits} />} />
         <Route path="/rent" element={<LazyPage Component={LazyRentStrikes} />} />

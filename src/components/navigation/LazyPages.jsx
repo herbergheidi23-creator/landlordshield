@@ -7,6 +7,7 @@ export const LazyProperties = lazy(() => import('@/pages/Properties'));
 export const LazyTenants = lazy(() => import('@/pages/Tenants'));
 export const LazyMaintenance = lazy(() => import('@/pages/Maintenance'));
 export const LazyVendors = lazy(() => import('@/pages/Vendors'));
+export const LazyVendorPortal = lazy(() => import('@/pages/VendorPortal'));
 export const LazyInspections = lazy(() => import('@/pages/Inspections'));
 export const LazyDeposits = lazy(() => import('@/pages/Deposits'));
 export const LazyRentStrikes = lazy(() => import('@/pages/RentStrikes'));

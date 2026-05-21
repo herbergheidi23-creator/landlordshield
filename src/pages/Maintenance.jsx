@@ -19,6 +19,18 @@ import { useOptimisticUpdate, useOptimisticDelete } from '@/hooks/useOptimisticU
 import PullToRefresh from '@/components/navigation/PullToRefresh';
 import { format } from 'date-fns';
 
+const CATEGORIES = {
+  plumbing: '🚰 Plumbing',
+  electrical: '⚡ Electrical',
+  hvac: '🌡️ HVAC',
+  general: '🔨 General Contractor',
+  appliance: '🔧 Appliance Repair',
+  pest_control: '🐛 Pest Control',
+  landscaping: '🌿 Landscaping',
+  locksmith: '🔐 Locksmith',
+  other: '📋 Other',
+};
+
 export default function Maintenance() {
   const [showForm, setShowForm] = useState(false);
   const [showRespond, setShowRespond] = useState(null);
@@ -37,6 +49,7 @@ export default function Maintenance() {
 
   const { data: tenants = [] } = useQuery({ queryKey: ['Tenant'], queryFn: () => base44.entities.Tenant.list(), initialData: [] });
   const { data: properties = [] } = useQuery({ queryKey: ['Property'], queryFn: () => base44.entities.Property.list(), initialData: [] });
+  const { data: vendors = [] } = useQuery({ queryKey: ['Vendor'], queryFn: () => base44.entities.Vendor.list(), initialData: [] });
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.MaintenanceRequest.create({
@@ -377,7 +390,7 @@ export default function Maintenance() {
 
       {/* Dispatch Dialog */}
       <Dialog open={!!showDispatch} onOpenChange={() => setShowDispatch(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Dispatch to Contractor</DialogTitle>
           </DialogHeader>
@@ -388,6 +401,33 @@ export default function Maintenance() {
               <p className="text-xs text-muted-foreground mt-1">
                 Property: {propName(showDispatch?.property_id)} · Tenant: {tenantName(showDispatch?.tenant_id)}
               </p>
+            </div>
+
+            <div>
+              <Label>Select from Vendors (Optional)</Label>
+              <Select
+                value={dispatchForm.vendor_id || ''}
+                onValueChange={(v) => {
+                  const vendor = vendors.find(vend => vend.id === v);
+                  setDispatchForm({ 
+                    ...dispatchForm, 
+                    vendor_id: v,
+                    contractor_name: vendor?.name || '',
+                    contractor_license: vendor?.license || ''
+                  });
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a vendor or enter manually" />
+                </SelectTrigger>
+                <SelectContent>
+                  {vendors.map(vendor => (
+                    <SelectItem key={vendor.id} value={vendor.id}>
+                      {vendor.name} ({CATEGORIES[vendor.category]})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>

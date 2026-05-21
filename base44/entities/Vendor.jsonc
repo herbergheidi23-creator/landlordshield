@@ -37,6 +37,11 @@
       "type": "string",
       "description": "Contractor license number"
     },
+    "insurance_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Insurance expiration date"
+    },
     "notes": {
       "type": "string",
       "description": "Additional notes about the vendor"
@@ -45,6 +50,22 @@
       "type": "boolean",
       "default": false,
       "description": "Whether this is a preferred vendor"
+    },
+    "license_document_url": {
+      "type": "string",
+      "description": "URL of uploaded license document"
+    },
+    "insurance_document_url": {
+      "type": "string",
+      "description": "URL of uploaded insurance certificate"
+    },
+    "payment_terms": {
+      "type": "string",
+      "description": "Payment terms (e.g., Net 30, Due on Receipt)"
+    },
+    "hourly_rate": {
+      "type": "number",
+      "description": "Standard hourly rate"
     }
   },
   "required": [
@@ -80,6 +101,17 @@
         }
       ]
     },
-    "delete": null
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
   }
 }

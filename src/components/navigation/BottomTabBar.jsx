@@ -28,6 +28,7 @@ export const primaryTabs = [
 // Secondary routes accessible from dashboard/hamburger menu
 export const secondaryRoutes = [
   { label: 'Vendors', icon: Users, path: '/vendors' },
+  { label: 'Vendor Portal', icon: Users, path: '/vendor-portal' },
   { label: 'Inspections', icon: Camera, path: '/inspections' },
   { label: 'Deposits', icon: DollarSign, path: '/deposits' },
   { label: 'Rent & Strikes', icon: FileText, path: '/rent' },
