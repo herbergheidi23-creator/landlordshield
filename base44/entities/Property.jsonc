@@ -53,7 +53,26 @@
     },
     "image_url": {
       "type": "string",
-      "description": "Property photo URL"
+      "description": "Primary property photo URL"
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "photo or video"
+          }
+        }
+      },
+      "description": "Property photos and videos"
     },
     "attachments": {
       "type": "array",

@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import FileAttachments from '@/components/shared/FileAttachments';
+import PropertyMediaGallery from '@/components/properties/PropertyMediaGallery';
 
 const PROPERTY_TYPES = {
   single_family: 'Single Family',
@@ -103,15 +104,27 @@ export default function Properties() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {properties.map(p => (
-            <Card key={p.id} className="hover:shadow-md transition-shadow">
+            <Card key={p.id} className="hover:shadow-md transition-shadow overflow-hidden">
+              {p.media?.[0] && (
+                <div className="h-36 w-full overflow-hidden bg-muted">
+                  {p.media[0].type === 'video' ? (
+                    <video src={p.media[0].url} className="w-full h-full object-cover" muted />
+                  ) : (
+                    <img src={p.media[0].url} alt={p.name} className="w-full h-full object-cover" />
+                  )}
+                </div>
+              )}
               <CardContent className="p-5">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center">
-                      <Home className="w-5 h-5 text-primary" />
-                    </div>
+                    {!p.media?.[0] && (
+                      <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center">
+                        <Home className="w-5 h-5 text-primary" />
+                      </div>
+                    )}
                     <div>
                       <h3 className="font-semibold text-sm">{p.name}</h3>
+
                       <Badge variant="secondary" className="text-[10px] mt-1">
                         {PROPERTY_TYPES[p.property_type] || p.property_type}
                       </Badge>
@@ -150,7 +163,7 @@ export default function Properties() {
       )}
 
       <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Property' : 'Add Property'}</DialogTitle>
           </DialogHeader>
@@ -197,6 +210,10 @@ export default function Properties() {
               />
               <Label className="text-sm">I own 5 or fewer single-family homes (enables 5-Day Demand notices)</Label>
             </div>
+            <PropertyMediaGallery
+              value={form.media || []}
+              onChange={v => setForm({ ...form, media: v })}
+            />
             <FileAttachments
               label="Inspection Reports & Documents"
               value={form.attachments || []}
