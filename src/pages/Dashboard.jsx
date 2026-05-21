@@ -1,5 +1,5 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
 import { Building2, Users, Wrench, AlertTriangle, Clock, DollarSign, FileText, MapPin } from 'lucide-react';
@@ -12,6 +12,7 @@ import StatCard from '@/components/dashboard/StatCard';
 import PortfolioHealth from '@/components/dashboard/PortfolioHealth';
 import PageHeader from '@/components/shared/PageHeader';
 import { useUserState } from '@/hooks/useUserState';
+import PullToRefresh from '@/components/navigation/PullToRefresh';
 
 function useEntityCount(entity) {
   return useQuery({
@@ -22,6 +23,7 @@ function useEntityCount(entity) {
 }
 
 export default function Dashboard() {
+  const queryClient = useQueryClient();
   const { stateCode, laws, isSet } = useUserState();
   const { data: properties, isLoading: loadingProps } = useEntityCount('Property');
   const { data: tenants, isLoading: loadingTenants } = useEntityCount('Tenant');
@@ -79,8 +81,9 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['Property', 'Tenant', 'MaintenanceRequest', 'SecurityDeposit', 'Notice'] })} className="h-[calc(100vh-12rem)]">
+      <div className="space-y-6">
+        <PageHeader
         title="Compliance Dashboard"
         description="Landlord compliance status at a glance"
       >
@@ -208,5 +211,6 @@ export default function Dashboard() {
         </Link>
       </div>
     </div>
+    </PullToRefresh>
   );
 }

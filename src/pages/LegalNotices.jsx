@@ -10,11 +10,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import NoticePDF from '@/components/legal/NoticePDF';
 import { format, addDays } from 'date-fns';
 import { toast } from 'sonner';
+import { useOptimisticUpdate } from '@/hooks/useOptimisticUpdate';
 
 const NOTICE_TYPES = {
   '10_day_demand': { label: '10-Day Demand for Compliance or Possession', days: 10, description: 'For standard lease violations or unpaid rent' },
@@ -55,10 +57,22 @@ export default function Notices() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['Notice'] }); setShowForm(false); setForm({}); setGeneratedText(''); },
   });
 
+  const { optimisticUpdate: optimisticCreateNotice } = useOptimisticUpdate(
+    createMutation.mutate,
+    queryClient,
+    ['Notice']
+  );
+
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Notice.update(id, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['Notice'] }),
   });
+
+  const { optimisticUpdate: optimisticServeNotice } = useOptimisticUpdate(
+    updateMutation.mutate,
+    queryClient,
+    ['Notice']
+  );
 
   const tenantName = (id) => { const t = tenants.find(t => t.id === id); return t ? `${t.first_name} ${t.last_name}` : 'Unknown'; };
   const propName = (id) => properties.find(p => p.id === id)?.name || 'Unknown';
@@ -217,53 +231,43 @@ Requirements:
           <div className="space-y-4">
             <div>
               <Label>Notice Type</Label>
-              <Select value={form.notice_type || ''} onValueChange={v => setForm({ ...form, notice_type: v })}>
-                <SelectTrigger><SelectValue placeholder="Select notice type" /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(NOTICE_TYPES).map(([key, val]) => (
-                    <SelectItem key={key} value={key}>
-                      <div>
-                        <p className="font-medium">{val.label}</p>
-                        <p className="text-xs text-muted-foreground">{val.description}</p>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ResponsiveSelect value={form.notice_type || ''} onValueChange={v => setForm({ ...form, notice_type: v })} placeholder="Select notice type" label="Notice Type">
+                {Object.entries(NOTICE_TYPES).map(([key, val]) => (
+                  <SelectItem key={key} value={key}>
+                    <div>
+                      <p className="font-medium">{val.label}</p>
+                      <p className="text-xs text-muted-foreground">{val.description}</p>
+                    </div>
+                  </SelectItem>
+                ))}
+              </ResponsiveSelect>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Property</Label>
-                <Select value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>{properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <ResponsiveSelect value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })} placeholder="Select" label="Property">
+                  {properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                </ResponsiveSelect>
               </div>
               <div>
                 <Label>Tenant</Label>
-                <Select value={form.tenant_id || ''} onValueChange={v => setForm({ ...form, tenant_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
-                      <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ResponsiveSelect value={form.tenant_id || ''} onValueChange={v => setForm({ ...form, tenant_id: v })} placeholder="Select" label="Tenant">
+                  {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
+                    <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
+                  ))}
+                </ResponsiveSelect>
               </div>
             </div>
             <div><Label>Reason</Label><Textarea value={form.reason || ''} onChange={e => setForm({ ...form, reason: e.target.value })} placeholder="Specific reason for this notice" /></div>
             {form.notice_type === '90_day_no_fault' && (
               <div>
                 <Label>No-Fault Reason</Label>
-                <Select value={form.no_fault_reason || ''} onValueChange={v => setForm({ ...form, no_fault_reason: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select reason" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="selling">Selling the property</SelectItem>
-                    <SelectItem value="major_renovation">Major renovation</SelectItem>
-                    <SelectItem value="owner_move_in">Owner or family moving in</SelectItem>
-                    <SelectItem value="other">Other qualified reason</SelectItem>
-                  </SelectContent>
-                </Select>
+                <ResponsiveSelect value={form.no_fault_reason || ''} onValueChange={v => setForm({ ...form, no_fault_reason: v })} placeholder="Select reason" label="No-Fault Reason">
+                  <SelectItem value="selling">Selling the property</SelectItem>
+                  <SelectItem value="major_renovation">Major renovation</SelectItem>
+                  <SelectItem value="owner_move_in">Owner or family moving in</SelectItem>
+                  <SelectItem value="other">Other qualified reason</SelectItem>
+                </ResponsiveSelect>
               </div>
             )}
 
@@ -278,7 +282,12 @@ Requirements:
             {generatedText && (
               <div className="space-y-4">
                 <div className="bg-muted p-4 rounded-lg text-sm whitespace-pre-wrap max-h-64 overflow-y-auto font-mono text-xs">{generatedText}</div>
-                <Button onClick={() => createMutation.mutate(form)} className="w-full">
+                <Button onClick={() => optimisticCreateNotice({
+                  ...form,
+                  generated_at: new Date().toISOString(),
+                  deadline_date: addDays(new Date(), NOTICE_TYPES[form.notice_type]?.days || 10).toISOString().split('T')[0],
+                  status: 'generated',
+                })} className="w-full">
                   Save Notice
                 </Button>
               </div>
@@ -296,18 +305,15 @@ Requirements:
               <p className="text-sm">How was this notice served to <strong>{tenantName(showPreview.tenant_id)}</strong>?</p>
               <div>
                 <Label>Service Method</Label>
-                <Select onValueChange={v => {
-                  updateMutation.mutate({
+                <ResponsiveSelect onValueChange={v => {
+                  optimisticServeNotice({
                     id: showPreview.id,
                     data: { status: 'served', served_at: new Date().toISOString(), served_method: v },
                   });
                   setShowPreview(null);
-                }}>
-                  <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
-                  <SelectContent>
-                    {SERVE_METHODS.map(m => <SelectItem key={m} value={m}>{m.replace(/_/g, ' ')}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                }} placeholder="Select method" label="Service Method">
+                  {SERVE_METHODS.map(m => <SelectItem key={m} value={m}>{m.replace(/_/g, ' ')}</SelectItem>)}
+                </ResponsiveSelect>
               </div>
             </div>
           )}

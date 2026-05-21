@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import PageHeader from '@/components/shared/PageHeader';
@@ -208,21 +209,17 @@ export default function Deposits() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Property</Label>
-                <Select value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>{properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <ResponsiveSelect value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })} placeholder="Select" label="Property">
+                  {properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                </ResponsiveSelect>
               </div>
               <div>
                 <Label>Tenant</Label>
-                <Select value={form.tenant_id || ''} onValueChange={v => setForm({ ...form, tenant_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
-                      <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ResponsiveSelect value={form.tenant_id || ''} onValueChange={v => setForm({ ...form, tenant_id: v })} placeholder="Select" label="Tenant">
+                  {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
+                    <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
+                  ))}
+                </ResponsiveSelect>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -231,13 +228,10 @@ export default function Deposits() {
             </div>
             <div>
               <Label>Return Deadline</Label>
-              <Select value={String(form.return_deadline_days || 30)} onValueChange={v => setForm({ ...form, return_deadline_days: parseInt(v) })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="30">30 days (default)</SelectItem>
-                  <SelectItem value="60">60 days (if specified in lease)</SelectItem>
-                </SelectContent>
-              </Select>
+              <ResponsiveSelect value={String(form.return_deadline_days || 30)} onValueChange={v => setForm({ ...form, return_deadline_days: parseInt(v) })} placeholder="Select deadline" label="Return Deadline">
+                <SelectItem value="30">30 days (default)</SelectItem>
+                <SelectItem value="60">60 days (if specified in lease)</SelectItem>
+              </ResponsiveSelect>
             </div>
             <Button onClick={() => createMutation.mutate(form)} className="w-full" disabled={!form.property_id || !form.tenant_id || !form.deposit_amount}>
               Start Tracking

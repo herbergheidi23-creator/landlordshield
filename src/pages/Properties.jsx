@@ -18,6 +18,7 @@ import FileAttachments from '@/components/shared/FileAttachments';
 import PropertyMediaGallery from '@/components/properties/PropertyMediaGallery';
 import IntelligentPropertiesDashboard from '@/components/properties/IntelligentPropertiesDashboard';
 import { useOptimisticUpdate, useOptimisticDelete } from '@/hooks/useOptimisticUpdate';
+import PullToRefresh from '@/components/navigation/PullToRefresh';
 
 const PROPERTY_TYPES = {
   single_family: 'Single Family',
@@ -110,8 +111,9 @@ export default function Properties() {
   }
 
   return (
-    <div>
-      <PageHeader title="Properties" description="Manage your rental properties">
+    <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['Property', 'Tenant', 'MaintenanceRequest', 'RentPayment'] })} className="h-[calc(100vh-12rem)]">
+      <div>
+        <PageHeader title="Properties" description="Manage your rental properties">
         <Button onClick={openCreate} className="gap-2">
           <Plus className="w-4 h-4" /> Add Property
         </Button>
@@ -339,6 +341,7 @@ export default function Properties() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </PullToRefresh>
   );
 }

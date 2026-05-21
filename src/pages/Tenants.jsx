@@ -19,6 +19,7 @@ import FileAttachments from '@/components/shared/FileAttachments';
 import SignaturePad from '@/components/tenants/SignaturePad';
 import PhotoIDCapture from '@/components/tenants/PhotoIDCapture';
 import { useOptimisticUpdate, useOptimisticDelete } from '@/hooks/useOptimisticUpdate';
+import PullToRefresh from '@/components/navigation/PullToRefresh';
 import { format } from 'date-fns';
 
 export default function Tenants() {
@@ -97,8 +98,9 @@ export default function Tenants() {
   }
 
   return (
-    <div>
-      <PageHeader title="Tenants" description="Manage tenant records and lease details">
+    <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['Tenant', 'Property'] })} className="h-[calc(100vh-12rem)]">
+      <div>
+        <PageHeader title="Tenants" description="Manage tenant records and lease details">
         <ExportButton
           filename="tenants"
           title="Tenant Records"
@@ -348,6 +350,7 @@ export default function Tenants() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </PullToRefresh>
   );
 }

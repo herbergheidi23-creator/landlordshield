@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import FileAttachments from '@/components/shared/FileAttachments';
 import { useOptimisticUpdate, useOptimisticDelete } from '@/hooks/useOptimisticUpdate';
+import PullToRefresh from '@/components/navigation/PullToRefresh';
 import { format } from 'date-fns';
 
 export default function Maintenance() {
@@ -137,8 +138,9 @@ export default function Maintenance() {
   }
 
   return (
-    <div>
-      <PageHeader title="Maintenance Requests" description="Log, prioritize, and track property maintenance issues">
+    <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['MaintenanceRequest'] })} className="h-[calc(100vh-12rem)]">
+      <div>
+        <PageHeader title="Maintenance Requests" description="Log, prioritize, and track property maintenance issues">
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> New Request</Button>
       </PageHeader>
 
@@ -411,6 +413,7 @@ export default function Maintenance() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </PullToRefresh>
   );
 }

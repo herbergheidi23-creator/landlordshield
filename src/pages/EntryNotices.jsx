@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import EntryNoticePDF from '@/components/legal/EntryNoticePDF';
@@ -201,33 +202,26 @@ export default function EntryNotices() {
           <div className="space-y-4">
             <div>
               <Label>Reason for Entry</Label>
-              <Select value={form.reason || ''} onValueChange={v => setForm({ ...form, reason: v })}>
-                <SelectTrigger><SelectValue placeholder="Select reason" /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(ENTRY_REASONS).map(([key, val]) => (
-                    <SelectItem key={key} value={key}>{val.label} ({val.minHours}hr notice required)</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ResponsiveSelect value={form.reason || ''} onValueChange={v => setForm({ ...form, reason: v })} placeholder="Select reason" label="Reason for Entry">
+                {Object.entries(ENTRY_REASONS).map(([key, val]) => (
+                  <SelectItem key={key} value={key}>{val.label} ({val.minHours}hr notice required)</SelectItem>
+                ))}
+              </ResponsiveSelect>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Property</Label>
-                <Select value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>{properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <ResponsiveSelect value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })} placeholder="Select" label="Property">
+                  {properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                </ResponsiveSelect>
               </div>
               <div>
                 <Label>Tenant</Label>
-                <Select value={form.tenant_id || ''} onValueChange={v => setForm({ ...form, tenant_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
-                      <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ResponsiveSelect value={form.tenant_id || ''} onValueChange={v => setForm({ ...form, tenant_id: v })} placeholder="Select" label="Tenant">
+                  {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
+                    <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
+                  ))}
+                </ResponsiveSelect>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">

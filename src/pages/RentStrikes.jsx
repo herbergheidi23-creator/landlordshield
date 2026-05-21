@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PageHeader from '@/components/shared/PageHeader';
 import { format, differenceInDays } from 'date-fns';
+import { useOptimisticUpdate } from '@/hooks/useOptimisticUpdate';
 
 export default function RentStrikes() {
   const [showForm, setShowForm] = useState(false);
@@ -39,6 +40,12 @@ export default function RentStrikes() {
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['RentPayment'] }); setShowForm(false); setForm({}); },
   });
+
+  const { optimisticUpdate: optimisticCreatePayment } = useOptimisticUpdate(
+    createMutation.mutate,
+    queryClient,
+    ['RentPayment']
+  );
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.RentPayment.update(id, data),
@@ -510,7 +517,12 @@ export default function RentStrikes() {
               <div><Label>Due Date</Label><Input type="date" value={form.due_date || ''} onChange={e => setForm({ ...form, due_date: e.target.value })} /></div>
             </div>
             <div><Label>Paid Date (leave blank if unpaid)</Label><Input type="date" value={form.paid_date || ''} onChange={e => setForm({ ...form, paid_date: e.target.value })} /></div>
-            <Button onClick={() => createMutation.mutate(form)} className="w-full" disabled={!form.property_id || !form.tenant_id || !form.amount_due || !form.due_date}>
+            <Button onClick={() => optimisticCreatePayment({
+              ...form,
+              days_late: form.paid_date ? Math.max(0, differenceInDays(new Date(form.paid_date), new Date(form.due_date))) : 0,
+              is_strike: form.paid_date ? differenceInDays(new Date(form.paid_date), new Date(form.due_date)) > 10 : false,
+              status: form.paid_date ? (differenceInDays(new Date(form.paid_date), new Date(form.due_date)) > 10 ? 'late' : 'paid') : 'pending',
+            })} className="w-full" disabled={!form.property_id || !form.tenant_id || !form.amount_due || !form.due_date}>
               Log Payment
             </Button>
           </div>
