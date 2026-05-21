@@ -5,15 +5,32 @@ import MobileHeader from '../navigation/MobileHeader.jsx';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import OnboardingModal from '@/components/onboarding/OnboardingModal';
+import { base44 } from '@/api/base44Client';
 
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, checkUserAuth } = useAuth();
+  const { user, checkUserAuth, isAuthenticated, isLoadingAuth } = useAuth();
   
   // Track navigation stack per tab
   const [tabStacks, setTabStacks] = useState({});
   const [currentTab, setCurrentTab] = useState('/dashboard');
+  
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!isLoadingAuth && !isAuthenticated) {
+      base44.auth.redirectToLogin(window.location.href);
+    }
+  }, [isAuthenticated, isLoadingAuth]);
+  
+  // Show loading while checking auth
+  if (isLoadingAuth || !isAuthenticated) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   // Initialize tab stacks
   useEffect(() => {
