@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Camera, Plus, Upload, Image, CheckCircle2, MapPin } from 'lucide-react';
+import { Camera, Plus, Upload, Image, CheckCircle2, MapPin, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -13,10 +13,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import { format } from 'date-fns';
+import InspectionReportGenerator from '@/components/inspections/InspectionReportGenerator';
 
 export default function Inspections() {
   const [showForm, setShowForm] = useState(false);
   const [showPhotoUpload, setShowPhotoUpload] = useState(null);
+  const [showReportGenerator, setShowReportGenerator] = useState(null);
   const [form, setForm] = useState({});
   const [photoForm, setPhotoForm] = useState({});
   const [uploading, setUploading] = useState(false);
@@ -115,9 +117,14 @@ export default function Inspections() {
                         Tenant: {tenantName(insp.tenant_id)} · {insp.inspection_date && format(new Date(insp.inspection_date), 'MMM d, yyyy')}
                       </p>
                     </div>
-                    <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShowPhotoUpload(insp)}>
-                      <Upload className="w-3.5 h-3.5" /> Add Photos
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShowReportGenerator(insp)}>
+                        <FileText className="w-3.5 h-3.5" /> Report
+                      </Button>
+                      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShowPhotoUpload(insp)}>
+                        <Upload className="w-3.5 h-3.5" /> Add Photos
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -229,6 +236,13 @@ export default function Inspections() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Report Generator Dialog */}
+      <InspectionReportGenerator
+        inspection={showReportGenerator}
+        open={!!showReportGenerator}
+        onOpenChange={() => setShowReportGenerator(null)}
+      />
     </div>
   );
 }
