@@ -7,23 +7,25 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import AppLayout from '@/components/layout/AppLayout';
 import Home from '@/pages/Home';
-import Dashboard from '@/pages/Dashboard';
-import Properties from '@/pages/Properties';
-import Tenants from '@/pages/Tenants';
-import Maintenance from '@/pages/Maintenance';
-import Vendors from '@/pages/Vendors';
-import Inspections from '@/pages/Inspections';
-import Deposits from '@/pages/Deposits';
-import RentStrikes from '@/pages/RentStrikes';
-import Violations from '@/pages/Violations';
-import Notices from '@/pages/LegalNotices';
-import EntryNotices from '@/pages/EntryNotices';
 import TenantPortal from '@/pages/TenantPortal';
-import Pricing from '@/pages/Pricing';
 import SubscriptionConfirm from '@/pages/SubscriptionConfirm';
-import Settings from '@/pages/Settings';
-import DocumentTemplates from '@/pages/DocumentTemplates';
-import LeaseGenerator from '@/pages/LeaseGenerator';
+import { 
+  LazyDashboard, 
+  LazyProperties, 
+  LazyTenants, 
+  LazyMaintenance, 
+  LazyVendors, 
+  LazyInspections, 
+  LazyDeposits, 
+  LazyRentStrikes, 
+  LazyViolations, 
+  LazyNotices, 
+  LazyEntryNotices, 
+  LazyPricing, 
+  LazySettings, 
+  LazyDocumentTemplates, 
+  LazyLeaseGenerator 
+} from '@/components/navigation/LazyPages';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -55,21 +57,21 @@ const AuthenticatedApp = () => {
       <Route path="/tenant-portal" element={<TenantPortal />} />
       <Route path="/subscription-confirm" element={<SubscriptionConfirm />} />
       <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/properties" element={<Properties />} />
-        <Route path="/tenants" element={<Tenants />} />
-        <Route path="/maintenance" element={<Maintenance />} />
-        <Route path="/vendors" element={<Vendors />} />
-        <Route path="/inspections" element={<Inspections />} />
-        <Route path="/deposits" element={<Deposits />} />
-        <Route path="/rent" element={<RentStrikes />} />
-        <Route path="/violations" element={<Violations />} />
-        <Route path="/notices" element={<Notices />} />
-        <Route path="/entry-notices" element={<EntryNotices />} />
-        <Route path="/pricing" element={<Pricing />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/templates" element={<DocumentTemplates />} />
-        <Route path="/lease-generator" element={<LeaseGenerator />} />
+        <Route path="/dashboard" element={<LazyDashboard />} />
+        <Route path="/properties" element={<LazyProperties />} />
+        <Route path="/tenants" element={<LazyTenants />} />
+        <Route path="/maintenance" element={<LazyMaintenance />} />
+        <Route path="/vendors" element={<LazyVendors />} />
+        <Route path="/inspections" element={<LazyInspections />} />
+        <Route path="/deposits" element={<LazyDeposits />} />
+        <Route path="/rent" element={<LazyRentStrikes />} />
+        <Route path="/violations" element={<LazyViolations />} />
+        <Route path="/notices" element={<LazyNotices />} />
+        <Route path="/entry-notices" element={<LazyEntryNotices />} />
+        <Route path="/pricing" element={<LazyPricing />} />
+        <Route path="/settings" element={<LazySettings />} />
+        <Route path="/templates" element={<LazyDocumentTemplates />} />
+        <Route path="/lease-generator" element={<LazyLeaseGenerator />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

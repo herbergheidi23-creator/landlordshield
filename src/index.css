@@ -101,6 +101,31 @@
   * {
     @apply border-border outline-ring/50;
   }
+  
+  /* Safe area handling for iOS devices */
+  :root {
+    --safe-area-top: env(safe-area-inset-top, 0px);
+    --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-area-left: env(safe-area-inset-left, 0px);
+    --safe-area-right: env(safe-area-inset-right, 0px);
+  }
+  
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  
+  .safe-area-left {
+    padding-left: env(safe-area-inset-left);
+  }
+  
+  .safe-area-right {
+    padding-right: env(safe-area-inset-right);
+  }
+  
   body {
     @apply bg-background text-foreground font-sans;
     background-image: 
@@ -110,6 +135,11 @@
     background-position: center;
     background-attachment: fixed;
     background-repeat: no-repeat;
+    /* Prevent text selection on mobile */
+    user-select: none;
+    -webkit-user-select: none;
+    /* Prevent pull-to-refresh on body level */
+    overscroll-behavior-y: contain;
   }
   
   /* Modern geometric overlay with sharp lines */
@@ -149,5 +179,46 @@
     background: radial-gradient(ellipse at 50% 0%, rgba(59, 130, 246, 0.03) 0%, transparent 70%);
     pointer-events: none;
     z-index: -1;
+  }
+}
+
+/* Page transition animations */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-page-transition {
+  animation: page-enter 0.2s ease-out;
+}
+
+/* Touch-friendly minimum sizes */
+@media (max-width: 768px) {
+  button, 
+  [role="button"],
+  input[type="button"],
+  input[type="submit"],
+  a {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Optimize for mobile touch */
+  .touch-manipulation {
+    touch-action: manipulation;
+  }
+}
+
+/* Pull-to-refresh styles */
+@supports (-webkit-touch-callout: none) {
+  .ios-safe-area {
+    padding-bottom: constant(safe-area-inset-bottom);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }

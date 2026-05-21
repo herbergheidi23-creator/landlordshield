@@ -6,9 +6,20 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+import {
   BookOpen, AlertTriangle, Mail, LogOut, ChevronDown, ChevronUp,
   Building2, Users, Wrench, Camera, DollarSign, FileText, DoorOpen,
-  Scale, Shield, CheckCircle2, CreditCard, MapPin, Save
+  Scale, Shield, CheckCircle2, CreditCard, MapPin, Save, Trash2, X
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -110,6 +121,8 @@ export default function Settings() {
   const [selectedState, setSelectedState] = useState(user?.landlord_state || '');
   const [savingState, setSavingState] = useState(false);
   const [stateSaved, setStateSaved] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const handleSaveState = async () => {
     if (!selectedState) return;
@@ -122,6 +135,20 @@ export default function Settings() {
   };
 
   const laws = selectedState ? getStateLaws(selectedState) : null;
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      // Note: Actual account deletion would require a backend function
+      // This is a placeholder - you'd call: await base44.functions.invoke('deleteAccount', {})
+      toast.error('Account deletion requires contacting support');
+      setShowDeleteDialog(false);
+    } catch (error) {
+      toast.error('Failed to delete account');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
 
   return (
     <div className="space-y-8 max-w-3xl">
@@ -150,12 +177,20 @@ export default function Settings() {
           )}
           <div className="flex flex-wrap gap-2">
             <Link to="/pricing">
-              <Button size="sm" variant="outline" className="gap-1.5">
+              <Button size="sm" variant="outline" className="gap-1.5 touch-manipulation">
                 <CreditCard className="w-3.5 h-3.5" /> Manage Subscription
               </Button>
             </Link>
-            <Button size="sm" variant="ghost" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => logout()}>
+            <Button size="sm" variant="ghost" className="gap-1.5 text-destructive hover:text-destructive touch-manipulation" onClick={() => logout()}>
               <LogOut className="w-3.5 h-3.5" /> Sign Out
+            </Button>
+            <Button 
+              size="sm" 
+              variant="destructive" 
+              className="gap-1.5 touch-manipulation"
+              onClick={() => setShowDeleteDialog(true)}
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete Account
             </Button>
           </div>
         </CardContent>
@@ -318,6 +353,36 @@ export default function Settings() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Delete Account Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent className="max-w-[90vw] sm:max-w-md touch-manipulation">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Trash2 className="w-5 h-5 text-destructive" />
+              Delete Account?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-left">
+              This action cannot be undone. This will permanently delete your account,
+              all properties, tenants, and data associated with your account.
+              <br /><br />
+              <strong className="text-destructive">Warning:</strong> All your data will be lost forever.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel className="touch-manipulation min-h-[44px]">
+              <X className="w-4 h-4 mr-2" /> Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteAccount}
+              disabled={deletingAccount}
+              className="bg-destructive hover:bg-destructive/90 touch-manipulation min-h-[44px]"
+            >
+              {deletingAccount ? 'Deleting...' : 'Delete Account'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import BottomTabBar, { primaryTabs } from './BottomTabBar';
-import MobileHeader from './MobileHeader';
+import BottomTabBar, { primaryTabs } from '../navigation/BottomTabBar.jsx';
+import MobileHeader from '../navigation/MobileHeader.jsx';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import OnboardingModal from '@/components/onboarding/OnboardingModal';
