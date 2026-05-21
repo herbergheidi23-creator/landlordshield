@@ -1,0 +1,55 @@
+{
+  "name": "Vendor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Vendor or company name"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "plumbing",
+        "electrical",
+        "hvac",
+        "general",
+        "appliance",
+        "pest_control",
+        "landscaping",
+        "locksmith",
+        "other"
+      ],
+      "description": "Service category"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Primary contact phone number"
+    },
+    "email": {
+      "type": "string",
+      "description": "Contact email address"
+    },
+    "service_area": {
+      "type": "string",
+      "description": "Geographic service area"
+    },
+    "license": {
+      "type": "string",
+      "description": "Contractor license number"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the vendor"
+    },
+    "is_preferred": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this is a preferred vendor"
+    }
+  },
+  "required": [
+    "name",
+    "category",
+    "phone"
+  ]
+}

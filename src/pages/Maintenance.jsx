@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Wrench, Plus, AlertTriangle, Clock, CheckCircle2, FileText, Paperclip } from 'lucide-react';
+import { Wrench, Plus, AlertTriangle, Clock, CheckCircle2, FileText, Paperclip, Send, Users, Mail, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ExportButton from '@/components/shared/ExportButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,9 +21,11 @@ import { format } from 'date-fns';
 export default function Maintenance() {
   const [showForm, setShowForm] = useState(false);
   const [showRespond, setShowRespond] = useState(null);
+  const [showDispatch, setShowDispatch] = useState(null);
   const [filter, setFilter] = useState('all');
   const [form, setForm] = useState({});
   const [responseForm, setResponseForm] = useState({});
+  const [dispatchForm, setDispatchForm] = useState({});
   const queryClient = useQueryClient();
 
   const { data: requests = [], isLoading } = useQuery({
@@ -85,6 +87,47 @@ export default function Maintenance() {
     if (!file) return;
     const { file_url } = await base44.integrations.Core.UploadFile({ file });
     setResponseForm(prev => ({ ...prev, invoice_urls: [...(prev.invoice_urls || []), file_url] }));
+  };
+
+  const handleDispatch = (r) => {
+    setShowDispatch(r);
+    setDispatchForm({ contractor_name: r.contractor_name || '', contractor_license: r.contractor_license || '' });
+  };
+
+  const handleDispatchSave = async () => {
+    if (!dispatchForm.contractor_name) return;
+    updateMutation.mutate({ 
+      id: showDispatch.id, 
+      data: { 
+        ...dispatchForm,
+        status: 'in_progress',
+        acknowledged_at: showDispatch.acknowledged_at || new Date().toISOString(),
+      } 
+    });
+    setShowDispatch(null);
+  };
+
+  const handleEmailContractor = async () => {
+    if (!showDispatch || !dispatchForm.contractor_name) return;
+    const tenant = tenants.find(t => t.id === showDispatch.tenant_id);
+    const property = properties.find(p => p.id === showDispatch.property_id);
+    const body = `
+      <p>A new maintenance request has been assigned to you:</p>
+      <h3>Request Details:</h3>
+      <ul>
+        <li><strong>Property:</strong> ${property?.name} - ${property?.address}</li>
+        <li><strong>Tenant:</strong> ${tenant ? `${tenant.first_name} ${tenant.last_name}` : 'N/A'}</li>
+        <li><strong>Issue:</strong> ${showDispatch.title}</li>
+        <li><strong>Description:</strong> ${showDispatch.description}</li>
+        <li><strong>Category:</strong> ${showDispatch.category === 'life_health_safety' ? '🚨 EMERGENCY' : 'Standard'}</li>
+        <li><strong>Deadline:</strong> ${showDispatch.deadline_hours || 72} hours from submission</li>
+      </ul>
+      <p>Please respond promptly to coordinate access with the tenant.</p>
+      <p>Thank you,</p>
+      <p>Property Management</p>
+    `;
+    // This would need contractor email - for now show success message
+    alert(`Dispatch email would be sent to ${dispatchForm.contractor_name}\n\nNote: Contractor email integration can be added.`);
   };
 
   if (isLoading) {
@@ -191,9 +234,18 @@ export default function Maintenance() {
                   </div>
                   <div className="flex gap-2 shrink-0">
                     {r.status === 'submitted' && (
-                      <Button size="sm" onClick={() => handleAcknowledge(r)}>Acknowledge</Button>
+                      <>
+                        <Button size="sm" onClick={() => handleAcknowledge(r)}>Acknowledge</Button>
+                        <Button size="sm" variant="outline" onClick={() => handleDispatch(r)}>Dispatch</Button>
+                      </>
                     )}
-                    {(r.status === 'acknowledged' || r.status === 'in_progress') && (
+                    {r.status === 'acknowledged' && (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => handleDispatch(r)}>Dispatch</Button>
+                        <Button size="sm" onClick={() => handleComplete(r)}>Complete</Button>
+                      </>
+                    )}
+                    {r.status === 'in_progress' && (
                       <Button size="sm" variant="outline" onClick={() => handleComplete(r)}>Complete</Button>
                     )}
                   </div>
@@ -299,6 +351,61 @@ export default function Maintenance() {
             <Button onClick={handleResponseSave} className="w-full">
               {responseForm.status === 'completed' ? 'Mark as Completed' : 'Submit Response'}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dispatch Dialog */}
+      <Dialog open={!!showDispatch} onOpenChange={() => setShowDispatch(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Dispatch to Contractor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="p-3 bg-muted rounded-lg">
+              <p className="text-xs font-medium mb-1">Request: {showDispatch?.title}</p>
+              <p className="text-xs text-muted-foreground">{showDispatch?.description}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Property: {propName(showDispatch?.property_id)} · Tenant: {tenantName(showDispatch?.tenant_id)}
+              </p>
+            </div>
+
+            <div>
+              <Label>Contractor / Vendor Name *</Label>
+              <Input
+                value={dispatchForm.contractor_name || ''}
+                onChange={e => setDispatchForm({ ...dispatchForm, contractor_name: e.target.value })}
+                placeholder="e.g. ABC Plumbing & Heating"
+              />
+            </div>
+
+            <div>
+              <Label>Contractor License #</Label>
+              <Input
+                value={dispatchForm.contractor_license || ''}
+                onChange={e => setDispatchForm({ ...dispatchForm, contractor_license: e.target.value })}
+                placeholder="e.g. CO-12345"
+              />
+            </div>
+
+            <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <p className="text-xs font-medium text-blue-800 mb-1">Dispatch Details:</p>
+              <ul className="text-xs text-blue-700 space-y-1">
+                <li>• Contractor will be assigned to this request</li>
+                <li>• Status will change to "In Progress"</li>
+                <li>• Tenant will be notified of contractor assignment</li>
+                <li>• Response deadline: {showDispatch?.deadline_hours || 72} hours</li>
+              </ul>
+            </div>
+
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={handleEmailContractor}>
+                <Mail className="w-4 h-4" /> Email Contractor
+              </Button>
+              <Button className="flex-1" onClick={handleDispatchSave} disabled={!dispatchForm.contractor_name}>
+                <Send className="w-4 h-4" /> Dispatch
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

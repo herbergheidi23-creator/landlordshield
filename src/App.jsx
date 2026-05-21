@@ -10,6 +10,7 @@ import Dashboard from '@/pages/Dashboard';
 import Properties from '@/pages/Properties';
 import Tenants from '@/pages/Tenants';
 import Maintenance from '@/pages/Maintenance';
+import Vendors from '@/pages/Vendors';
 import Inspections from '@/pages/Inspections';
 import Deposits from '@/pages/Deposits';
 import RentStrikes from '@/pages/RentStrikes';
@@ -55,6 +56,7 @@ const AuthenticatedApp = () => {
         <Route path="/properties" element={<Properties />} />
         <Route path="/tenants" element={<Tenants />} />
         <Route path="/maintenance" element={<Maintenance />} />
+        <Route path="/vendors" element={<Vendors />} />
         <Route path="/inspections" element={<Inspections />} />
         <Route path="/deposits" element={<Deposits />} />
         <Route path="/rent" element={<RentStrikes />} />

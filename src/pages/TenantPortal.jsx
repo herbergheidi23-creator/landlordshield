@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import {
   Shield, Wrench, Clock, CheckCircle2, Send, Home, FileText,
   ExternalLink, Paperclip, AlertTriangle, ChevronDown, ChevronUp, MessageSquare,
-  DollarSign, CalendarCheck, XCircle, Upload, Image, TrendingUp, AlertCircle
+  DollarSign, CalendarCheck, XCircle, Upload, Image, TrendingUp, AlertCircle, Users
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -82,21 +82,40 @@ function RequestCard({ req }) {
         {open && (
           <div className="mt-3 pt-3 border-t space-y-2">
             {req.description && <p className="text-sm text-muted-foreground">{req.description}</p>}
+            
+            {/* Photos uploaded by tenant */}
+            {req.photo_urls && req.photo_urls.length > 0 && (
+              <div>
+                <p className="text-xs font-medium mb-2">Photos</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {req.photo_urls.map((url, i) => (
+                    <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+                      <img src={url} alt={`Photo ${i}`} className="w-full h-24 object-cover rounded-lg border hover:opacity-80 transition-opacity" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {req.response_notes && (
               <div className="p-3 bg-blue-50 rounded-lg text-sm">
                 <p className="font-medium text-blue-800 text-xs mb-1">Landlord Response</p>
                 <p className="text-blue-700">{req.response_notes}</p>
+                {req.contractor_name && (
+                  <p className="text-xs text-blue-600 mt-1">
+                    <Users className="w-3 h-3 inline mr-1" />
+                    Contractor: {req.contractor_name}
+                    {req.contractor_license && ` (${req.contractor_license})`}
+                  </p>
+                )}
               </div>
             )}
             {req.completion_notes && (
               <div className="p-3 bg-emerald-50 rounded-lg text-sm">
                 <p className="font-medium text-emerald-800 text-xs mb-1">Completion Notes</p>
                 <p className="text-emerald-700">{req.completion_notes}</p>
-                {req.contractor_name && <p className="text-xs text-emerald-600 mt-1">Contractor: {req.contractor_name}</p>}
+                {req.completed_at && <p className="text-xs text-emerald-600 mt-1">Completed: {format(new Date(req.completed_at), 'MMM d, yyyy')}</p>}
               </div>
-            )}
-            {req.completed_at && (
-              <p className="text-xs text-muted-foreground">Completed: {format(new Date(req.completed_at), 'MMM d, yyyy')}</p>
             )}
             {/* Attachments on the request */}
             {req.attachments?.length > 0 && (
@@ -287,6 +306,7 @@ export default function TenantPortal() {
       property_id: tenant.property_id,
       submitted_at: new Date().toISOString(),
       deadline_hours: data.category === 'life_health_safety' ? 24 : 72,
+      photo_urls: data.photo_urls || [],
     }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['MaintenanceRequest'] }); setForm({}); },
   });
@@ -725,6 +745,46 @@ export default function TenantPortal() {
                 <div>
                   <Label>Details</Label>
                   <Textarea value={form.description || ''} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Please describe the issue in detail, including when it started." className="resize-none" rows={4} />
+                </div>
+
+                {/* Photo Upload */}
+                <div>
+                  <Label>Photos of the Issue</Label>
+                  <p className="text-xs text-muted-foreground mb-2">Upload clear photos to help your landlord understand the problem.</p>
+                  {form.photo_urls && form.photo_urls.length > 0 ? (
+                    <div className="grid grid-cols-3 gap-2 mb-2">
+                      {form.photo_urls.map((url, i) => (
+                        <div key={i} className="relative group">
+                          <img src={url} alt={`Upload ${i}`} className="w-full h-24 object-cover rounded-lg border" />
+                          <button
+                            onClick={() => setForm({ ...form, photo_urls: form.photo_urls.filter((_, idx) => idx !== i) })}
+                            className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <label className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg border-2 border-dashed border-border hover:border-primary/40 hover:bg-muted/30 transition-colors cursor-pointer">
+                    <Upload className="w-5 h-5 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground text-center">Tap to upload photos<br/><span className="text-[10px]">JPG, PNG accepted</span></span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={async (e) => {
+                        const files = Array.from(e.target.files || []);
+                        const urls = [];
+                        for (const file of files) {
+                          const { file_url } = await base44.integrations.Core.UploadFile({ file });
+                          urls.push(file_url);
+                        }
+                        setForm({ ...form, photo_urls: [...(form.photo_urls || []), ...urls] });
+                      }}
+                    />
+                  </label>
                 </div>
 
                 {form.category === 'life_health_safety' && (
