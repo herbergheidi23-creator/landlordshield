@@ -55,7 +55,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<LazyPage Component={LazyDashboard} />} />
       <Route path="/tenant-portal" element={<TenantPortal />} />
       <Route path="/subscription-confirm" element={<SubscriptionConfirm />} />
       <Route element={<AppLayout />}>

@@ -11,6 +11,7 @@ import CountdownCard from '@/components/dashboard/CountdownCard';
 import StatCard from '@/components/dashboard/StatCard';
 import PortfolioHealth from '@/components/dashboard/PortfolioHealth';
 import PageHeader from '@/components/shared/PageHeader';
+import { useNavigate } from 'react-router-dom';
 import { useUserState } from '@/hooks/useUserState';
 import PullToRefresh from '@/components/navigation/PullToRefresh';
 
@@ -24,6 +25,7 @@ function useEntityCount(entity) {
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { stateCode, laws, isSet } = useUserState();
   const { data: properties, isLoading: loadingProps } = useEntityCount('Property');
   const { data: tenants, isLoading: loadingTenants } = useEntityCount('Tenant');
@@ -84,15 +86,13 @@ export default function Dashboard() {
     <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['Property', 'Tenant', 'MaintenanceRequest', 'SecurityDeposit', 'Notice'] })} className="h-[calc(100vh-12rem)]">
       <div className="space-y-6">
         <PageHeader
-        title="Compliance Dashboard"
-        description="Landlord compliance status at a glance"
+        title="Dashboard"
+        description="Your property management overview"
       >
-        <Link to="/settings">
-          <Badge variant="outline" className="flex items-center gap-1.5 cursor-pointer hover:bg-muted transition-colors text-xs">
-            <MapPin className="w-3 h-3" />
-            {isSet ? `${laws.name} laws active` : 'Set your state →'}
-          </Badge>
-        </Link>
+        <Badge variant="outline" className="flex items-center gap-1.5 cursor-pointer hover:bg-muted transition-colors text-xs" onClick={() => navigate('/settings')}>
+          <MapPin className="w-3 h-3" />
+          {isSet ? `${laws.name} laws active` : 'Set your state →'}
+        </Badge>
       </PageHeader>
 
       {/* Stats Row */}
@@ -171,7 +171,7 @@ export default function Dashboard() {
                 <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="font-semibold text-base text-slate-900">Legal Notices</h3>
+                <h3 className="font-semibold text-base text-slate-900">Notices</h3>
                 <p className="text-xs text-muted-foreground mt-1">
                   <span className="font-medium text-blue-600">{notices.filter(n => n.status === 'served').length}</span> served · <span className="font-medium text-slate-600">{notices.filter(n => n.status === 'draft').length}</span> drafts
                 </p>
