@@ -139,12 +139,16 @@ export default function Settings() {
   const handleDeleteAccount = async () => {
     setDeletingAccount(true);
     try {
-      // Note: Actual account deletion would require a backend function
-      // This is a placeholder - you'd call: await base44.functions.invoke('deleteAccount', {})
-      toast.error('Account deletion requires contacting support');
+      await base44.functions.invoke('deleteAccount', {});
+      toast.success('Account deleted successfully');
       setShowDeleteDialog(false);
+      // Redirect to login after successful deletion
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
     } catch (error) {
-      toast.error('Failed to delete account');
+      console.error('Delete account error:', error);
+      toast.error(error.response?.data?.details || 'Failed to delete account');
     } finally {
       setDeletingAccount(false);
     }

@@ -44,8 +44,12 @@ export default function BottomTabBar({ activeTab, onTabChange }) {
 
   return (
     <nav 
-      className="fixed bottom-0 left-0 right-0 bg-background border-t border-border safe-area-bottom z-50"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed bottom-0 left-0 right-0 bg-background border-t border-border safe-area-bottom z-50 tab-bar"
+      style={{ 
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        userSelect: 'none',
+        WebkitUserSelect: 'none'
+      }}
     >
       <div className="flex items-center justify-around min-h-[56px] px-2">
         {primaryTabs.map((tab) => {

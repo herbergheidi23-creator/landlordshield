@@ -23,7 +23,9 @@ export default function MobileHeader({ title, showBack, onBack }) {
       )}
       style={{ 
         paddingTop: 'env(safe-area-inset-top)',
-        minHeight: 'calc(14px + env(safe-area-inset-top))'
+        minHeight: 'calc(14px + env(safe-area-inset-top))',
+        userSelect: 'none',
+        WebkitUserSelect: 'none'
       }}
     >
       {showBack && (

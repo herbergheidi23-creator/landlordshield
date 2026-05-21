@@ -46,11 +46,15 @@ export default function PullToRefresh({ onRefresh, children, className }) {
   return (
     <div
       ref={containerRef}
-      className={cn("relative overflow-y-auto h-full", className)}
+      className={cn("relative overflow-y-auto h-full overscroll-none", className)}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
+      style={{ 
+        userSelect: 'none', 
+        WebkitUserSelect: 'none',
+        overscrollBehavior: 'none'
+      }}
     >
       {/* Pull indicator */}
       <div 

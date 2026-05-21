@@ -215,10 +215,41 @@
 /* Prevent text selection on interactive elements only */
 button,
 [role="button"],
+input[type="button"],
+input[type="submit"],
+a,
 nav,
-header {
+header,
+.tab-bar,
+.mobile-header {
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Explicitly allow text selection in content areas */
+p,
+span,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+td,
+th,
+label,
+textarea,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="number"],
+.content-area,
+.card-content,
+.alert-description {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 /* Pull-to-refresh styles */
