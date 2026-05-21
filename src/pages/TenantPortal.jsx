@@ -534,6 +534,18 @@ export default function TenantPortal() {
                   <CardContent className="px-4 pb-4 space-y-2">
                     {myPayments.filter(p => p.status === 'pending' || p.status === 'late').map(p => {
                       const overdueDays = p.due_date ? Math.max(0, Math.floor((new Date() - new Date(p.due_date)) / (1000 * 60 * 60 * 24))) : 0;
+                      
+                      const handlePayOnline = async () => {
+                        try {
+                          const response = await base44.functions.invoke('create-rent-payment', { payment_id: p.id });
+                          if (response.data?.redirectUrl) {
+                            window.location.href = response.data.redirectUrl;
+                          }
+                        } catch (error) {
+                          console.error('Payment error:', error);
+                        }
+                      };
+                      
                       return (
                         <div key={p.id} className="flex items-center justify-between bg-white rounded-lg p-3 border border-amber-100">
                           <div>
@@ -541,14 +553,20 @@ export default function TenantPortal() {
                             <p className="text-xs text-muted-foreground">Due {format(new Date(p.due_date), 'MMM d, yyyy')}</p>
                             {overdueDays > 0 && <p className="text-xs text-red-600 font-medium">{overdueDays} days overdue</p>}
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-col gap-1.5">
                             <Badge className={p.status === 'late' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
                               {p.status === 'late' ? 'Late' : 'Pending'}
                             </Badge>
-                            <Button size="sm" variant="outline" className="text-xs h-7"
-                              onClick={() => setPaymentForm({ existing_payment_id: p.id, amount_paid: p.amount_due, due_date: p.due_date })}>
-                              Report Payment
-                            </Button>
+                            <div className="flex gap-1">
+                              <Button size="sm" className="text-xs h-7 bg-emerald-600 hover:bg-emerald-700"
+                                onClick={handlePayOnline}>
+                                Pay Online
+                              </Button>
+                              <Button size="sm" variant="outline" className="text-xs h-7"
+                                onClick={() => setPaymentForm({ existing_payment_id: p.id, amount_paid: p.amount_due, due_date: p.due_date })}>
+                                Report Payment
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       );
