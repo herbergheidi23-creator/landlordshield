@@ -6,6 +6,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import AppLayout from '@/components/layout/AppLayout';
+import Home from '@/pages/Home';
 import Dashboard from '@/pages/Dashboard';
 import Properties from '@/pages/Properties';
 import Tenants from '@/pages/Tenants';
@@ -50,10 +51,11 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
+      <Route path="/" element={<Home />} />
       <Route path="/tenant-portal" element={<TenantPortal />} />
       <Route path="/subscription-confirm" element={<SubscriptionConfirm />} />
       <Route element={<AppLayout />}>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/properties" element={<Properties />} />
         <Route path="/tenants" element={<Tenants />} />
         <Route path="/maintenance" element={<Maintenance />} />
