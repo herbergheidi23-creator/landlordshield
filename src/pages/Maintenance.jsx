@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Wrench, Plus, AlertTriangle, Clock, CheckCircle2, Upload, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ExportButton from '@/components/shared/ExportButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -92,6 +93,23 @@ export default function Maintenance() {
   return (
     <div>
       <PageHeader title="Maintenance Tracker" description="SB24-094 compliant habitability and repair tracking">
+        <ExportButton
+          filename="maintenance-requests"
+          title="Maintenance Requests"
+          data={filtered}
+          columns={[
+            { label: 'Title', value: r => r.title },
+            { label: 'Category', value: r => r.category === 'life_health_safety' ? 'Emergency' : 'Standard' },
+            { label: 'Status', value: r => r.status },
+            { label: 'Tenant', value: r => tenantName(r.tenant_id) },
+            { label: 'Property', value: r => propName(r.property_id) },
+            { label: 'Submitted', value: r => r.submitted_at ? new Date(r.submitted_at).toLocaleString() : '' },
+            { label: 'Deadline (hrs)', value: r => r.deadline_hours },
+            { label: 'Response Notes', value: r => r.response_notes },
+            { label: 'Contractor', value: r => r.contractor_name },
+            { label: 'Completed', value: r => r.completed_at ? new Date(r.completed_at).toLocaleString() : '' },
+          ]}
+        />
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> New Request</Button>
       </PageHeader>
 

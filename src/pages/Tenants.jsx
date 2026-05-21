@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Users, Plus, Phone, Mail, MoreVertical, Pencil, Trash2, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ExportButton from '@/components/shared/ExportButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -74,6 +75,24 @@ export default function Tenants() {
   return (
     <div>
       <PageHeader title="Tenants" description="Manage tenant records and lease details">
+        <ExportButton
+          filename="tenants"
+          title="Tenant Records"
+          data={tenants}
+          columns={[
+            { label: 'First Name', value: r => r.first_name },
+            { label: 'Last Name', value: r => r.last_name },
+            { label: 'Email', value: r => r.email },
+            { label: 'Phone', value: r => r.phone },
+            { label: 'Property', value: r => propName(r.property_id) },
+            { label: 'Unit', value: r => r.unit_number },
+            { label: 'Lease Start', value: r => r.lease_start },
+            { label: 'Lease End', value: r => r.lease_end },
+            { label: 'Rent ($/mo)', value: r => r.rent_amount },
+            { label: 'Security Deposit ($)', value: r => r.security_deposit },
+            { label: 'Status', value: r => r.status },
+          ]}
+        />
         <Button onClick={openCreate} className="gap-2"><Plus className="w-4 h-4" /> Add Tenant</Button>
       </PageHeader>
 
