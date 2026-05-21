@@ -138,8 +138,9 @@ export default function Maintenance() {
   }
 
   return (
-    <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['MaintenanceRequest'] })} className="h-[calc(100vh-12rem)]">
-      <div>
+    <div className="h-full overflow-y-auto">
+      <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['MaintenanceRequest'] })}>
+        <div className="pb-8">
         <PageHeader title="Maintenance Requests" description="Log, prioritize, and track property maintenance issues">
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> New Request</Button>
       </PageHeader>
@@ -413,7 +414,8 @@ export default function Maintenance() {
           </div>
         </DialogContent>
       </Dialog>
-      </div>
-    </PullToRefresh>
+        </div>
+      </PullToRefresh>
+    </div>
   );
 }

@@ -111,8 +111,9 @@ export default function Properties() {
   }
 
   return (
-    <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['Property', 'Tenant', 'MaintenanceRequest', 'RentPayment'] })} className="h-[calc(100vh-12rem)]">
-      <div>
+    <div className="h-full overflow-y-auto">
+      <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['Property', 'Tenant', 'MaintenanceRequest', 'RentPayment'] })}>
+        <div className="pb-8">
         <PageHeader title="Properties" description="Manage your rental properties">
         <Button onClick={openCreate} className="gap-2">
           <Plus className="w-4 h-4" /> Add Property
@@ -341,7 +342,8 @@ export default function Properties() {
           </div>
         </DialogContent>
       </Dialog>
-      </div>
-    </PullToRefresh>
+        </div>
+      </PullToRefresh>
+    </div>
   );
 }

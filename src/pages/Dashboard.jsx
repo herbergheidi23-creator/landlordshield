@@ -83,8 +83,9 @@ export default function Dashboard() {
   }
 
   return (
-    <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['Property', 'Tenant', 'MaintenanceRequest', 'SecurityDeposit', 'Notice'] })} className="h-[calc(100vh-12rem)]">
-      <div className="space-y-6">
+    <div className="h-full overflow-y-auto">
+      <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ['Property', 'Tenant', 'MaintenanceRequest', 'SecurityDeposit', 'Notice'] })}>
+        <div className="space-y-6 pb-8">
         <PageHeader
         title="Dashboard"
         description="Your property management overview"
@@ -210,7 +211,8 @@ export default function Dashboard() {
           </Card>
         </Link>
       </div>
+        </div>
+      </PullToRefresh>
     </div>
-    </PullToRefresh>
   );
 }
