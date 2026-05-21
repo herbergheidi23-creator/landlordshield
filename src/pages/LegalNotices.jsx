@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
-import LegalNoticePDF from '@/components/legal/LegalNoticePDF';
+import NoticePDF from '@/components/legal/NoticePDF';
 import { format, addDays } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -26,7 +26,7 @@ const NOTICE_TYPES = {
 
 const SERVE_METHODS = ['in_person', 'posted_on_door', 'certified_mail', 'email'];
 
-export default function LegalNotices() {
+export default function Notices() {
   const [showForm, setShowForm] = useState(false);
   const [showPreview, setShowPreview] = useState(null);
   const [form, setForm] = useState({});
@@ -36,28 +36,28 @@ export default function LegalNotices() {
   const queryClient = useQueryClient();
 
   const { data: notices = [], isLoading } = useQuery({
-    queryKey: ['LegalNotice'], queryFn: () => base44.entities.LegalNotice.list('-created_date'), initialData: [],
+    queryKey: ['Notice'], queryFn: () => base44.entities.Notice.list('-created_date'), initialData: [],
   });
   const { data: tenants = [] } = useQuery({ queryKey: ['Tenant'], queryFn: () => base44.entities.Tenant.list(), initialData: [] });
   const { data: properties = [] } = useQuery({ queryKey: ['Property'], queryFn: () => base44.entities.Property.list(), initialData: [] });
-  const { data: emailLogs = [] } = useQuery({ queryKey: ['NotificationLog', 'legal'], queryFn: () => base44.entities.NotificationLog.filter({ notice_type: 'legal_notice' }), initialData: [] });
+  const { data: emailLogs = [] } = useQuery({ queryKey: ['NotificationLog', 'notice'], queryFn: () => base44.entities.NotificationLog.filter({ notice_type: 'notice' }), initialData: [] });
 
   const createMutation = useMutation({
     mutationFn: (data) => {
       const noticeConfig = NOTICE_TYPES[data.notice_type];
-      return base44.entities.LegalNotice.create({
+      return base44.entities.Notice.create({
         ...data,
         generated_at: new Date().toISOString(),
         deadline_date: addDays(new Date(), noticeConfig?.days || 10).toISOString().split('T')[0],
         status: 'generated',
       });
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['LegalNotice'] }); setShowForm(false); setForm({}); setGeneratedText(''); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['Notice'] }); setShowForm(false); setForm({}); setGeneratedText(''); },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.LegalNotice.update(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['LegalNotice'] }),
+    mutationFn: ({ id, data }) => base44.entities.Notice.update(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['Notice'] }),
   });
 
   const tenantName = (id) => { const t = tenants.find(t => t.id === id); return t ? `${t.first_name} ${t.last_name}` : 'Unknown'; };
@@ -74,7 +74,7 @@ export default function LegalNotices() {
     const body = `Dear ${t?.first_name || 'Tenant'},\n\nPlease be advised that you have been issued a formal ${config?.label || n.notice_type}.\n\nProperty: ${p?.address || 'N/A'}, ${p?.city || ''} ${p?.zip || ''}\n${t?.unit_number ? `Unit: ${t.unit_number}\n` : ''}Deadline: ${n.deadline_date ? format(new Date(n.deadline_date), 'MMMM d, yyyy') : 'N/A'}\nReason: ${n.reason || 'N/A'}\n\nThis notice requires your attention. Please contact your landlord promptly.\n\nThis is an automated notification sent on behalf of your landlord.`;
 
     const res = await base44.functions.invoke('sendNoticeEmail', {
-      notice_type: 'legal_notice',
+      notice_type: 'notice',
       notice_id: n.id,
       tenant_id: n.tenant_id,
       subject,
@@ -100,7 +100,7 @@ export default function LegalNotices() {
     const p = properties.find(pr => pr.id === form.property_id);
 
     const result = await base44.integrations.Core.InvokeLLM({
-      prompt: `Generate a formal, legally compliant ${noticeConfig.label} notice for a landlord-tenant matter.
+      prompt: `Generate a formal ${noticeConfig.label} notice for a landlord-tenant matter.
 
 Landlord is serving this notice to:
 Tenant: ${t ? `${t.first_name} ${t.last_name}` : 'N/A'}
@@ -142,7 +142,7 @@ Requirements:
 
   return (
     <div>
-      <PageHeader title="Legal Notices" description="Compliant notice generation and paper trail">
+      <PageHeader title="Notices" description="Generate and track tenant notices">
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> Generate Notice</Button>
       </PageHeader>
 
@@ -150,7 +150,7 @@ Requirements:
         <Card>
           <CardContent className="py-16 text-center">
             <Shield className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="font-semibold mb-1">No legal notices generated</h3>
+            <h3 className="font-semibold mb-1">No notices generated</h3>
             <p className="text-sm text-muted-foreground">Generate notices when needed for compliance.</p>
           </CardContent>
         </Card>
@@ -187,7 +187,7 @@ Requirements:
                       )}
                     </div>
                     <div className="flex gap-2 flex-wrap items-start">
-                      <LegalNoticePDF
+                      <NoticePDF
                         notice={n}
                         tenant={tenant(n.tenant_id)}
                         property={properties.find(p => p.id === n.property_id)}
@@ -213,7 +213,7 @@ Requirements:
       {/* Generate Notice Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Generate Legal Notice</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Generate Notice</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div>
               <Label>Notice Type</Label>

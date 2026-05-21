@@ -1,5 +1,5 @@
 {
-  "name": "LegalNotice",
+  "name": "Notice",
   "type": "object",
   "properties": {
     "property_id": {
@@ -17,7 +17,7 @@
         "90_day_no_fault",
         "90_day_nonrenewal_strikes"
       ],
-      "description": "Type of legal notice"
+      "description": "Type of notice"
     },
     "reason": {
       "type": "string"

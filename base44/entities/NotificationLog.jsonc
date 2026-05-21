@@ -5,14 +5,14 @@
     "notice_type": {
       "type": "string",
       "enum": [
-        "legal_notice",
+        "notice",
         "entry_notice"
       ],
       "description": "Which type of notice was emailed"
     },
     "notice_id": {
       "type": "string",
-      "description": "ID of the LegalNotice or EntryNotice record"
+      "description": "ID of the Notice or EntryNotice record"
     },
     "tenant_id": {
       "type": "string"

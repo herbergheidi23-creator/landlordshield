@@ -85,7 +85,7 @@ function buildHtml(notice, tenant, property) {
   });
 }
 
-export default function LegalNoticePDF({ notice, tenant, property }) {
+export default function NoticePDF({ notice, tenant, property }) {
   const handlePrint = () => {
     const html = buildHtml(notice, tenant, property);
     const config = NOTICE_TYPES[notice.notice_type] || { label: notice.notice_type };

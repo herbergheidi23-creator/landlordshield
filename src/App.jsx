@@ -14,7 +14,7 @@ import Inspections from '@/pages/Inspections';
 import Deposits from '@/pages/Deposits';
 import RentStrikes from '@/pages/RentStrikes';
 import Violations from '@/pages/Violations';
-import LegalNotices from '@/pages/LegalNotices';
+import Notices from '@/pages/LegalNotices';
 import EntryNotices from '@/pages/EntryNotices';
 import TenantPortal from '@/pages/TenantPortal';
 import Pricing from '@/pages/Pricing';
@@ -59,7 +59,7 @@ const AuthenticatedApp = () => {
         <Route path="/deposits" element={<Deposits />} />
         <Route path="/rent" element={<RentStrikes />} />
         <Route path="/violations" element={<Violations />} />
-        <Route path="/notices" element={<LegalNotices />} />
+        <Route path="/notices" element={<Notices />} />
         <Route path="/entry-notices" element={<EntryNotices />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/settings" element={<Settings />} />
