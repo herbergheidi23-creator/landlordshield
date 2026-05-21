@@ -155,7 +155,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="space-y-8 w-full">
+    <div className="space-y-8 w-full max-w-5xl mx-auto px-4">
       <PageHeader
         title="Settings & Help"
         description="Tutorial, legal disclaimer, and support information"
