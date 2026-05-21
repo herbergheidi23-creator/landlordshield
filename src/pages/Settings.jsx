@@ -327,13 +327,10 @@ export default function Settings() {
           </p>
           <div className="p-4 bg-muted/40 rounded-lg space-y-2">
             <p className="font-medium">LandlordComply Support</p>
-            <a
-              href="mailto:heidiherberg71@gmail.com?subject=LandlordComply Support"
-              className="flex items-center gap-2 text-primary hover:underline font-medium"
-            >
+            <p className="flex items-center gap-2 text-muted-foreground">
               <Mail className="w-4 h-4" />
               heidiherberg71@gmail.com
-            </a>
+            </p>
           </div>
           <div className="space-y-1.5">
             <p className="font-medium">When emailing, please include:</p>
@@ -344,16 +341,22 @@ export default function Settings() {
             </ul>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <a href="mailto:heidiherberg71@gmail.com?subject=LandlordComply - Cancel Subscription">
-              <Button size="sm" variant="destructive" className="gap-1.5">
-                <Mail className="w-3.5 h-3.5" /> Request Cancellation
-              </Button>
-            </a>
-            <a href="mailto:heidiherberg71@gmail.com?subject=LandlordComply - Help Request">
-              <Button size="sm" variant="outline" className="gap-1.5">
-                <Mail className="w-3.5 h-3.5" /> Get Help
-              </Button>
-            </a>
+            <Button 
+              size="sm" 
+              variant="destructive" 
+              className="gap-1.5"
+              onClick={() => window.location.href = 'mailto:heidiherberg71@gmail.com?subject=LandlordComply - Cancel Subscription'}
+            >
+              <Mail className="w-3.5 h-3.5" /> Request Cancellation
+            </Button>
+            <Button 
+              size="sm" 
+              variant="outline" 
+              className="gap-1.5"
+              onClick={() => window.location.href = 'mailto:heidiherberg71@gmail.com?subject=LandlordComply - Help Request'}
+            >
+              <Mail className="w-3.5 h-3.5" /> Get Help
+            </Button>
           </div>
         </CardContent>
       </Card>
