@@ -1,0 +1,86 @@
+{
+  "name": "MaintenanceRequest",
+  "type": "object",
+  "properties": {
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "life_health_safety",
+        "standard"
+      ],
+      "description": "Emergency or standard repair"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "photo_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Photos of the issue"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "submitted",
+        "acknowledged",
+        "in_progress",
+        "completed",
+        "disputed"
+      ],
+      "default": "submitted"
+    },
+    "submitted_at": {
+      "type": "string",
+      "description": "ISO timestamp of submission"
+    },
+    "acknowledged_at": {
+      "type": "string",
+      "description": "When landlord first responded"
+    },
+    "response_notes": {
+      "type": "string",
+      "description": "Landlord action plan"
+    },
+    "completed_at": {
+      "type": "string",
+      "description": "When repair was completed"
+    },
+    "completion_notes": {
+      "type": "string"
+    },
+    "invoice_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Uploaded repair invoices"
+    },
+    "contractor_name": {
+      "type": "string"
+    },
+    "contractor_license": {
+      "type": "string"
+    },
+    "deadline_hours": {
+      "type": "number",
+      "description": "24 for emergency, 72 for standard"
+    }
+  },
+  "required": [
+    "property_id",
+    "tenant_id",
+    "category",
+    "title"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "InspectionPhoto",
+  "type": "object",
+  "properties": {
+    "inspection_id": {
+      "type": "string"
+    },
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "room": {
+      "type": "string",
+      "description": "Room or area label"
+    },
+    "description": {
+      "type": "string"
+    },
+    "captured_at": {
+      "type": "string",
+      "description": "ISO timestamp when photo was taken"
+    },
+    "gps_lat": {
+      "type": "number"
+    },
+    "gps_lng": {
+      "type": "number"
+    },
+    "uploaded_by": {
+      "type": "string",
+      "description": "landlord or tenant"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "move_in",
+        "move_out"
+      ],
+      "description": "Whether this is a move-in or move-out photo"
+    }
+  },
+  "required": [
+    "inspection_id",
+    "file_url"
+  ]
+}

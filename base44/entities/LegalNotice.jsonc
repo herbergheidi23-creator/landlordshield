@@ -1,0 +1,78 @@
+{
+  "name": "LegalNotice",
+  "type": "object",
+  "properties": {
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "notice_type": {
+      "type": "string",
+      "enum": [
+        "10_day_demand",
+        "5_day_demand",
+        "3_day_quit",
+        "90_day_no_fault",
+        "90_day_nonrenewal_strikes"
+      ],
+      "description": "Type of legal notice"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "no_fault_reason": {
+      "type": "string",
+      "enum": [
+        "selling",
+        "major_renovation",
+        "owner_move_in",
+        "other"
+      ],
+      "description": "Reason for no-fault notice"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "served_at": {
+      "type": "string"
+    },
+    "served_method": {
+      "type": "string",
+      "enum": [
+        "in_person",
+        "posted_on_door",
+        "certified_mail",
+        "email"
+      ],
+      "description": "How the notice was served"
+    },
+    "deadline_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "generated",
+        "served",
+        "expired",
+        "complied"
+      ],
+      "default": "draft"
+    },
+    "document_url": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "property_id",
+    "tenant_id",
+    "notice_type"
+  ]
+}

@@ -1,0 +1,214 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Scale, Plus, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import PageHeader from '@/components/shared/PageHeader';
+import { format, differenceInDays } from 'date-fns';
+
+export default function RentStrikes() {
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({});
+  const queryClient = useQueryClient();
+
+  const { data: payments = [], isLoading } = useQuery({
+    queryKey: ['RentPayment'], queryFn: () => base44.entities.RentPayment.list('-due_date'), initialData: [],
+  });
+  const { data: tenants = [] } = useQuery({ queryKey: ['Tenant'], queryFn: () => base44.entities.Tenant.list(), initialData: [] });
+  const { data: properties = [] } = useQuery({ queryKey: ['Property'], queryFn: () => base44.entities.Property.list(), initialData: [] });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => {
+      const daysLate = data.paid_date ? differenceInDays(new Date(data.paid_date), new Date(data.due_date)) : 0;
+      const isStrike = daysLate > 10;
+      return base44.entities.RentPayment.create({
+        ...data,
+        days_late: Math.max(0, daysLate),
+        is_strike: isStrike,
+        status: data.paid_date ? (isStrike ? 'late' : 'paid') : 'pending',
+      });
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['RentPayment'] }); setShowForm(false); setForm({}); },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.RentPayment.update(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['RentPayment'] }),
+  });
+
+  const tenantName = (id) => { const t = tenants.find(t => t.id === id); return t ? `${t.first_name} ${t.last_name}` : 'Unknown'; };
+  const propName = (id) => properties.find(p => p.id === id)?.name || 'Unknown';
+
+  // Calculate strikes per tenant (within current lease)
+  const getStrikesForTenant = (tenantId) => {
+    const tenant = tenants.find(t => t.id === tenantId);
+    if (!tenant) return 0;
+    const leasePayments = payments.filter(p =>
+      p.tenant_id === tenantId &&
+      p.is_strike &&
+      (!tenant.lease_start || new Date(p.due_date) >= new Date(tenant.lease_start)) &&
+      (!tenant.lease_end || new Date(p.due_date) <= new Date(tenant.lease_end))
+    );
+    return leasePayments.length;
+  };
+
+  // Tenants with 3+ strikes
+  const tenantsAt3Strikes = tenants.filter(t => t.status === 'active' && getStrikesForTenant(t.id) >= 3);
+
+  const markAsPaid = (payment) => {
+    const paidDate = new Date().toISOString().split('T')[0];
+    const daysLate = differenceInDays(new Date(paidDate), new Date(payment.due_date));
+    updateMutation.mutate({
+      id: payment.id,
+      data: {
+        paid_date: paidDate,
+        amount_paid: payment.amount_due,
+        days_late: Math.max(0, daysLate),
+        is_strike: daysLate > 10,
+        status: daysLate > 10 ? 'late' : 'paid',
+      },
+    });
+  };
+
+  if (isLoading) {
+    return <div className="space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-64" /></div>;
+  }
+
+  return (
+    <div>
+      <PageHeader title="Rent & Strike Tracker" description="HB24-1098 — Track late payments and 3-strike non-renewal eligibility">
+        <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> Log Payment</Button>
+      </PageHeader>
+
+      {/* 3-Strike Alerts */}
+      {tenantsAt3Strikes.length > 0 && (
+        <Card className="mb-6 border-amber-300 bg-amber-50/30">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base text-amber-700 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4" /> 3-Strike Non-Renewal Eligible
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground mb-3">
+              These tenants have been 10+ days late three times in the current lease term. Per HB24-1098, you may issue a 90-Day Notice of Non-Renewal.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {tenantsAt3Strikes.map(t => (
+                <Badge key={t.id} className="bg-amber-100 text-amber-800 gap-1">
+                  <XCircle className="w-3 h-3" />
+                  {t.first_name} {t.last_name} — {getStrikesForTenant(t.id)} strikes
+                </Badge>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Payments Table */}
+      <Card>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tenant</TableHead>
+                <TableHead>Property</TableHead>
+                <TableHead>Due Date</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Paid Date</TableHead>
+                <TableHead>Days Late</TableHead>
+                <TableHead>Strike</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {payments.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    No rent payments logged yet.
+                  </TableCell>
+                </TableRow>
+              ) : payments.map(p => (
+                <TableRow key={p.id} className={p.is_strike ? 'bg-red-50/30' : ''}>
+                  <TableCell className="text-sm font-medium">{tenantName(p.tenant_id)}</TableCell>
+                  <TableCell className="text-sm">{propName(p.property_id)}</TableCell>
+                  <TableCell className="text-sm">{format(new Date(p.due_date), 'MMM d, yyyy')}</TableCell>
+                  <TableCell className="text-sm font-medium">${p.amount_due}</TableCell>
+                  <TableCell className="text-sm">{p.paid_date ? format(new Date(p.paid_date), 'MMM d, yyyy') : '—'}</TableCell>
+                  <TableCell className="text-sm">
+                    {p.days_late > 0 ? <span className={p.days_late > 10 ? 'text-red-600 font-semibold' : 'text-amber-600'}>{p.days_late} days</span> : '—'}
+                  </TableCell>
+                  <TableCell>
+                    {p.is_strike ? (
+                      <Badge className="bg-red-100 text-red-700 gap-1"><XCircle className="w-3 h-3" /> Strike</Badge>
+                    ) : p.status === 'paid' ? (
+                      <Badge className="bg-emerald-100 text-emerald-700"><CheckCircle2 className="w-3 h-3" /></Badge>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>
+                    <Badge className={
+                      p.status === 'paid' ? 'bg-emerald-100 text-emerald-700' :
+                      p.status === 'late' ? 'bg-red-100 text-red-700' :
+                      p.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                      'bg-gray-100 text-gray-600'
+                    }>{p.status}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {p.status === 'pending' && (
+                      <Button size="sm" variant="outline" onClick={() => markAsPaid(p)}>Mark Paid</Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+
+      {/* Log Payment Dialog */}
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Log Rent Payment</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Property</Label>
+                <Select value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectContent>{properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Tenant</Label>
+                <Select value={form.tenant_id || ''} onValueChange={v => setForm({ ...form, tenant_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectContent>
+                    {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
+                      <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label>Amount Due ($)</Label><Input type="number" value={form.amount_due || ''} onChange={e => setForm({ ...form, amount_due: parseFloat(e.target.value) || 0 })} /></div>
+              <div><Label>Due Date</Label><Input type="date" value={form.due_date || ''} onChange={e => setForm({ ...form, due_date: e.target.value })} /></div>
+            </div>
+            <div><Label>Paid Date (leave blank if unpaid)</Label><Input type="date" value={form.paid_date || ''} onChange={e => setForm({ ...form, paid_date: e.target.value })} /></div>
+            <Button onClick={() => createMutation.mutate(form)} className="w-full" disabled={!form.property_id || !form.tenant_id || !form.amount_due || !form.due_date}>
+              Log Payment
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

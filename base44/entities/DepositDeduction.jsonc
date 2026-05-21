@@ -1,0 +1,36 @@
+{
+  "name": "DepositDeduction",
+  "type": "object",
+  "properties": {
+    "security_deposit_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "e.g. Carpet replacement due to pet damage"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "move_in_photo_url": {
+      "type": "string",
+      "description": "Photo showing condition at move-in"
+    },
+    "move_out_photo_url": {
+      "type": "string",
+      "description": "Photo showing damage at move-out"
+    },
+    "invoice_url": {
+      "type": "string",
+      "description": "Repair/replacement invoice"
+    }
+  },
+  "required": [
+    "security_deposit_id",
+    "description",
+    "amount"
+  ]
+}

@@ -1,0 +1,201 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Users, Plus, Phone, Mail, MoreVertical, Pencil, Trash2, Home } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
+import PageHeader from '@/components/shared/PageHeader';
+import { format } from 'date-fns';
+
+export default function Tenants() {
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({});
+  const queryClient = useQueryClient();
+
+  const { data: tenants = [], isLoading } = useQuery({
+    queryKey: ['Tenant'],
+    queryFn: () => base44.entities.Tenant.list(),
+    initialData: [],
+  });
+
+  const { data: properties = [] } = useQuery({
+    queryKey: ['Property'],
+    queryFn: () => base44.entities.Property.list(),
+    initialData: [],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.Tenant.create({
+      ...data,
+      portal_access_code: Math.random().toString(36).substring(2, 8).toUpperCase(),
+    }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['Tenant'] }); setShowForm(false); setEditing(null); },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Tenant.update(id, data),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['Tenant'] }); setShowForm(false); setEditing(null); },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.Tenant.delete(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['Tenant'] }),
+  });
+
+  const openCreate = () => { setEditing(null); setForm({}); setShowForm(true); };
+  const openEdit = (t) => { setEditing(t); setForm(t); setShowForm(true); };
+
+  const handleSave = () => {
+    if (editing) updateMutation.mutate({ id: editing.id, data: form });
+    else createMutation.mutate(form);
+  };
+
+  const propName = (id) => properties.find(p => p.id === id)?.name || 'Unknown';
+
+  const statusColors = {
+    active: 'bg-emerald-100 text-emerald-700',
+    moved_out: 'bg-gray-100 text-gray-600',
+    eviction_pending: 'bg-red-100 text-red-700',
+  };
+
+  if (isLoading) {
+    return <div className="space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-64" /></div>;
+  }
+
+  return (
+    <div>
+      <PageHeader title="Tenants" description="Manage tenant records and lease details">
+        <Button onClick={openCreate} className="gap-2"><Plus className="w-4 h-4" /> Add Tenant</Button>
+      </PageHeader>
+
+      {tenants.length === 0 ? (
+        <Card>
+          <CardContent className="py-16 text-center">
+            <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
+            <h3 className="font-semibold mb-1">No tenants yet</h3>
+            <p className="text-sm text-muted-foreground mb-4">Add tenants for your properties.</p>
+            <Button onClick={openCreate} variant="outline" className="gap-2"><Plus className="w-4 h-4" /> Add Tenant</Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tenant</TableHead>
+                  <TableHead>Property</TableHead>
+                  <TableHead>Lease Period</TableHead>
+                  <TableHead>Rent</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-12"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {tenants.map(t => (
+                  <TableRow key={t.id}>
+                    <TableCell>
+                      <div>
+                        <p className="font-medium text-sm">{t.first_name} {t.last_name}</p>
+                        <div className="flex items-center gap-3 mt-0.5">
+                          {t.email && <span className="text-xs text-muted-foreground flex items-center gap-1"><Mail className="w-3 h-3" />{t.email}</span>}
+                          {t.phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{t.phone}</span>}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5 text-sm">
+                        <Home className="w-3.5 h-3.5 text-muted-foreground" />
+                        {propName(t.property_id)}{t.unit_number ? ` #${t.unit_number}` : ''}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {t.lease_start && t.lease_end ? (
+                        `${format(new Date(t.lease_start), 'MMM d, yyyy')} — ${format(new Date(t.lease_end), 'MMM d, yyyy')}`
+                      ) : '—'}
+                    </TableCell>
+                    <TableCell className="text-sm font-medium">
+                      {t.rent_amount ? `$${t.rent_amount.toLocaleString()}/mo` : '—'}
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={statusColors[t.status] || 'bg-gray-100 text-gray-600'}>
+                        {(t.status || 'active').replace(/_/g, ' ')}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => openEdit(t)}><Pencil className="w-3.5 h-3.5 mr-2" /> Edit</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive" onClick={() => deleteMutation.mutate(t.id)}><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      )}
+
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader><DialogTitle>{editing ? 'Edit Tenant' : 'Add Tenant'}</DialogTitle></DialogHeader>
+          <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label>First Name</Label><Input value={form.first_name || ''} onChange={e => setForm({ ...form, first_name: e.target.value })} /></div>
+              <div><Label>Last Name</Label><Input value={form.last_name || ''} onChange={e => setForm({ ...form, last_name: e.target.value })} /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label>Email</Label><Input type="email" value={form.email || ''} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
+              <div><Label>Phone</Label><Input value={form.phone || ''} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Property</Label>
+                <Select value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select property" /></SelectTrigger>
+                  <SelectContent>{properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div><Label>Unit #</Label><Input value={form.unit_number || ''} onChange={e => setForm({ ...form, unit_number: e.target.value })} /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label>Lease Start</Label><Input type="date" value={form.lease_start || ''} onChange={e => setForm({ ...form, lease_start: e.target.value })} /></div>
+              <div><Label>Lease End</Label><Input type="date" value={form.lease_end || ''} onChange={e => setForm({ ...form, lease_end: e.target.value })} /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label>Monthly Rent ($)</Label><Input type="number" value={form.rent_amount || ''} onChange={e => setForm({ ...form, rent_amount: parseFloat(e.target.value) || 0 })} /></div>
+              <div><Label>Security Deposit ($)</Label><Input type="number" value={form.security_deposit || ''} onChange={e => setForm({ ...form, security_deposit: parseFloat(e.target.value) || 0 })} /></div>
+            </div>
+            <div>
+              <Label>Deposit Return Days</Label>
+              <Select value={String(form.deposit_return_days || 30)} onValueChange={v => setForm({ ...form, deposit_return_days: parseInt(v) })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="30">30 days (default)</SelectItem>
+                  <SelectItem value="60">60 days (if in lease)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={handleSave} className="w-full" disabled={!form.first_name || !form.last_name || !form.property_id}>
+              {editing ? 'Update Tenant' : 'Add Tenant'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -1,0 +1,58 @@
+{
+  "name": "LeaseViolation",
+  "type": "object",
+  "properties": {
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "violation_type": {
+      "type": "string",
+      "description": "Category of violation"
+    },
+    "description": {
+      "type": "string"
+    },
+    "date_observed": {
+      "type": "string",
+      "format": "date"
+    },
+    "evidence_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "is_repeat": {
+      "type": "boolean",
+      "default": false
+    },
+    "prior_violation_id": {
+      "type": "string",
+      "description": "If repeat, link to prior violation"
+    },
+    "notice_issued": {
+      "type": "boolean",
+      "default": false
+    },
+    "notice_id": {
+      "type": "string"
+    },
+    "resolved": {
+      "type": "boolean",
+      "default": false
+    },
+    "resolved_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "property_id",
+    "tenant_id",
+    "violation_type",
+    "date_observed"
+  ]
+}

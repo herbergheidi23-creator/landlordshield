@@ -1,0 +1,54 @@
+{
+  "name": "RentPayment",
+  "type": "object",
+  "properties": {
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "amount_due": {
+      "type": "number"
+    },
+    "amount_paid": {
+      "type": "number"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "paid_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "days_late": {
+      "type": "number",
+      "default": 0
+    },
+    "is_strike": {
+      "type": "boolean",
+      "default": false,
+      "description": "True if 10+ days late"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "paid",
+        "late",
+        "unpaid"
+      ],
+      "default": "pending"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "property_id",
+    "tenant_id",
+    "amount_due",
+    "due_date"
+  ]
+}

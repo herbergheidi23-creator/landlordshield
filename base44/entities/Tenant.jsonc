@@ -1,0 +1,66 @@
+{
+  "name": "Tenant",
+  "type": "object",
+  "properties": {
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "property_id": {
+      "type": "string",
+      "description": "Reference to Property"
+    },
+    "unit_number": {
+      "type": "string"
+    },
+    "lease_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "lease_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "rent_amount": {
+      "type": "number"
+    },
+    "security_deposit": {
+      "type": "number"
+    },
+    "deposit_return_days": {
+      "type": "number",
+      "default": 30,
+      "description": "30 or 60 days per lease"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "moved_out",
+        "eviction_pending"
+      ],
+      "default": "active"
+    },
+    "move_out_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "portal_access_code": {
+      "type": "string",
+      "description": "Access code for tenant portal"
+    }
+  },
+  "required": [
+    "first_name",
+    "last_name",
+    "property_id"
+  ]
+}

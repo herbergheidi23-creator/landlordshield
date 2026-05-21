@@ -1,0 +1,54 @@
+{
+  "name": "SecurityDeposit",
+  "type": "object",
+  "properties": {
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "deposit_amount": {
+      "type": "number"
+    },
+    "move_out_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "return_deadline_days": {
+      "type": "number",
+      "default": 30
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "returned_full",
+        "returned_partial",
+        "retained",
+        "sent"
+      ],
+      "default": "pending"
+    },
+    "amount_returned": {
+      "type": "number"
+    },
+    "total_deductions": {
+      "type": "number"
+    },
+    "statement_generated_at": {
+      "type": "string"
+    },
+    "statement_sent_at": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "property_id",
+    "tenant_id",
+    "deposit_amount"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "Inspection",
+  "type": "object",
+  "properties": {
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "move_in",
+        "move_out"
+      ],
+      "description": "Inspection type"
+    },
+    "inspection_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "landlord_signed": {
+      "type": "boolean",
+      "default": false
+    },
+    "tenant_signed": {
+      "type": "boolean",
+      "default": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "in_progress",
+        "completed",
+        "disputed"
+      ],
+      "default": "in_progress"
+    }
+  },
+  "required": [
+    "property_id",
+    "tenant_id",
+    "type"
+  ]
+}

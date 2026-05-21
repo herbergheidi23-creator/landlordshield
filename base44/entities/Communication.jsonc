@@ -1,0 +1,45 @@
+{
+  "name": "Communication",
+  "type": "object",
+  "properties": {
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "related_to": {
+      "type": "string",
+      "description": "maintenance_request, notice, inspection, etc."
+    },
+    "related_id": {
+      "type": "string",
+      "description": "ID of related entity"
+    },
+    "sender_role": {
+      "type": "string",
+      "enum": [
+        "landlord",
+        "tenant"
+      ]
+    },
+    "message": {
+      "type": "string"
+    },
+    "attachment_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sent_at": {
+      "type": "string",
+      "description": "ISO timestamp"
+    }
+  },
+  "required": [
+    "tenant_id",
+    "sender_role",
+    "message"
+  ]
+}

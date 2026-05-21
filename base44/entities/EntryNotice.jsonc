@@ -1,0 +1,61 @@
+{
+  "name": "EntryNotice",
+  "type": "object",
+  "properties": {
+    "property_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "general_maintenance",
+        "inspection",
+        "bedbug_inspection",
+        "emergency",
+        "showing",
+        "other"
+      ]
+    },
+    "entry_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "entry_time": {
+      "type": "string",
+      "description": "Planned time of entry"
+    },
+    "notice_sent_at": {
+      "type": "string",
+      "description": "ISO timestamp when notice was sent"
+    },
+    "minimum_hours_required": {
+      "type": "number",
+      "description": "24 for general, 48-72 for bedbug"
+    },
+    "is_compliant": {
+      "type": "boolean",
+      "description": "Whether required advance notice was met"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "completed",
+        "cancelled"
+      ],
+      "default": "scheduled"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "property_id",
+    "tenant_id",
+    "reason",
+    "entry_date"
+  ]
+}

@@ -1,0 +1,193 @@
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Link } from 'react-router-dom';
+import { Building2, Users, Wrench, AlertTriangle, Clock, DollarSign, FileText } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import ComplianceScore from '@/components/dashboard/ComplianceScore';
+import CountdownCard from '@/components/dashboard/CountdownCard';
+import StatCard from '@/components/dashboard/StatCard';
+import PageHeader from '@/components/shared/PageHeader';
+
+function useEntityCount(entity) {
+  return useQuery({
+    queryKey: [entity],
+    queryFn: () => base44.entities[entity].list(),
+    initialData: [],
+  });
+}
+
+export default function Dashboard() {
+  const { data: properties, isLoading: loadingProps } = useEntityCount('Property');
+  const { data: tenants, isLoading: loadingTenants } = useEntityCount('Tenant');
+  const { data: maintenance, isLoading: loadingMaint } = useEntityCount('MaintenanceRequest');
+  const { data: deposits, isLoading: loadingDeposits } = useEntityCount('SecurityDeposit');
+  const { data: notices, isLoading: loadingNotices } = useEntityCount('LegalNotice');
+  const { data: violations } = useEntityCount('LeaseViolation');
+  const { data: entryNotices } = useEntityCount('EntryNotice');
+
+  const isLoading = loadingProps || loadingTenants || loadingMaint || loadingDeposits || loadingNotices;
+
+  const activeTenants = tenants.filter(t => t.status === 'active');
+  const openMaintenance = maintenance.filter(m => m.status !== 'completed');
+  const emergencyMaintenance = openMaintenance.filter(m => m.category === 'life_health_safety');
+  const pendingDeposits = deposits.filter(d => d.status === 'pending');
+  const unresolvedViolations = violations.filter(v => !v.resolved);
+
+  // Calculate compliance score
+  const calcScore = () => {
+    let score = 100;
+    // Overdue maintenance reduces score
+    const overdueMaint = openMaintenance.filter(m => {
+      if (!m.submitted_at) return false;
+      const deadline = new Date(m.submitted_at).getTime() + (m.deadline_hours || 72) * 3600000;
+      return Date.now() > deadline;
+    });
+    score -= overdueMaint.length * 15;
+    // Pending deposits near deadline
+    score -= pendingDeposits.length * 5;
+    // Unresolved violations
+    score -= unresolvedViolations.length * 3;
+    return Math.max(0, Math.min(100, score));
+  };
+
+  // Active countdowns for maintenance
+  const activeCountdowns = openMaintenance
+    .filter(m => m.submitted_at && m.status !== 'completed')
+    .map(m => ({
+      ...m,
+      deadlineISO: new Date(new Date(m.submitted_at).getTime() + (m.deadline_hours || 72) * 3600000).toISOString(),
+    }))
+    .sort((a, b) => new Date(a.deadlineISO) - new Date(b.deadlineISO))
+    .slice(0, 6);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-28" />)}
+        </div>
+        <Skeleton className="h-48" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Compliance Dashboard"
+        description="Colorado landlord compliance status at a glance"
+      />
+
+      {/* Stats Row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard label="Properties" value={properties.length} icon={Building2} />
+        <StatCard label="Active Tenants" value={activeTenants.length} icon={Users} />
+        <StatCard
+          label="Open Repairs"
+          value={openMaintenance.length}
+          icon={Wrench}
+          trend={emergencyMaintenance.length > 0 ? `${emergencyMaintenance.length} emergency` : undefined}
+          trendUp={false}
+        />
+        <StatCard
+          label="Pending Deposits"
+          value={pendingDeposits.length}
+          icon={DollarSign}
+        />
+      </div>
+
+      {/* Compliance Score + Countdowns */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <ComplianceScore
+          score={calcScore()}
+          urgentItems={emergencyMaintenance.length}
+          warningItems={pendingDeposits.length + unresolvedViolations.length}
+        />
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Clock className="w-4 h-4 text-accent" />
+                Active Compliance Timers
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {activeCountdowns.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4 text-center">
+                  No active compliance deadlines — you're on track.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {activeCountdowns.map(m => (
+                    <Link key={m.id} to="/maintenance">
+                      <CountdownCard
+                        title={m.title}
+                        deadlineISO={m.deadlineISO}
+                        icon={m.category === 'life_health_safety' ? AlertTriangle : Wrench}
+                        type={m.category === 'life_health_safety' ? '24hr Emergency' : '72hr Standard'}
+                        subtitle={`Submitted ${new Date(m.submitted_at).toLocaleDateString()}`}
+                      />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Link to="/notices">
+          <Card className="hover:shadow-md transition-shadow cursor-pointer group">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                <FileText className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm">Legal Notices</h3>
+                <p className="text-xs text-muted-foreground">
+                  {notices.filter(n => n.status === 'served').length} served · {notices.filter(n => n.status === 'draft').length} drafts
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link to="/violations">
+          <Card className="hover:shadow-md transition-shadow cursor-pointer group">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center group-hover:bg-red-100 transition-colors">
+                <AlertTriangle className="w-5 h-5 text-red-500" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm">Lease Violations</h3>
+                <p className="text-xs text-muted-foreground">
+                  {unresolvedViolations.length} unresolved
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link to="/entry-notices">
+          <Card className="hover:shadow-md transition-shadow cursor-pointer group">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center group-hover:bg-accent/20 transition-colors">
+                <Clock className="w-5 h-5 text-accent" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm">Entry Notices</h3>
+                <p className="text-xs text-muted-foreground">
+                  {entryNotices.filter(e => e.status === 'scheduled').length} upcoming
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+    </div>
+  );
+}

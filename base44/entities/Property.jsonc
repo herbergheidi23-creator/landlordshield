@@ -1,0 +1,64 @@
+{
+  "name": "Property",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Property name or identifier"
+    },
+    "address": {
+      "type": "string",
+      "description": "Full street address"
+    },
+    "city": {
+      "type": "string",
+      "description": "City"
+    },
+    "state": {
+      "type": "string",
+      "default": "CO",
+      "description": "State"
+    },
+    "zip": {
+      "type": "string",
+      "description": "ZIP code"
+    },
+    "unit_count": {
+      "type": "number",
+      "description": "Number of units"
+    },
+    "property_type": {
+      "type": "string",
+      "enum": [
+        "single_family",
+        "multi_family",
+        "condo",
+        "townhouse",
+        "apartment"
+      ],
+      "description": "Type of property"
+    },
+    "is_owner_five_or_fewer": {
+      "type": "boolean",
+      "default": false,
+      "description": "Does the landlord own 5 or fewer single-family homes"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "pending_sale"
+      ],
+      "default": "active"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "Property photo URL"
+    }
+  },
+  "required": [
+    "name",
+    "address"
+  ]
+}

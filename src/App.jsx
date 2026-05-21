@@ -5,7 +5,18 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-// Add page imports here
+import AppLayout from '@/components/layout/AppLayout';
+import Dashboard from '@/pages/Dashboard';
+import Properties from '@/pages/Properties';
+import Tenants from '@/pages/Tenants';
+import Maintenance from '@/pages/Maintenance';
+import Inspections from '@/pages/Inspections';
+import Deposits from '@/pages/Deposits';
+import RentStrikes from '@/pages/RentStrikes';
+import Violations from '@/pages/Violations';
+import LegalNotices from '@/pages/LegalNotices';
+import EntryNotices from '@/pages/EntryNotices';
+import TenantPortal from '@/pages/TenantPortal';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -33,7 +44,19 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      {/* Add your page Route elements here */}
+      <Route path="/tenant-portal" element={<TenantPortal />} />
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/properties" element={<Properties />} />
+        <Route path="/tenants" element={<Tenants />} />
+        <Route path="/maintenance" element={<Maintenance />} />
+        <Route path="/inspections" element={<Inspections />} />
+        <Route path="/deposits" element={<Deposits />} />
+        <Route path="/rent" element={<RentStrikes />} />
+        <Route path="/violations" element={<Violations />} />
+        <Route path="/notices" element={<LegalNotices />} />
+        <Route path="/entry-notices" element={<EntryNotices />} />
+      </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
