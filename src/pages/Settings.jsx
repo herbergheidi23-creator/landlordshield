@@ -155,14 +155,14 @@ export default function Settings() {
   };
 
   return (
-    <div className="space-y-8 w-full max-w-5xl mx-auto px-4">
+    <div className="space-y-6 w-full max-w-5xl mx-auto px-4 pb-12">
       <PageHeader
         title="Settings & Help"
-        description="Tutorial, legal disclaimer, and support information"
+        description="Manage your account, view tutorial, and legal information"
       />
 
-      {/* Account */}
-      <Card>
+      {/* Account Section */}
+      <Card className="shadow-md">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-accent" />
@@ -200,8 +200,8 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      {/* State / Jurisdiction */}
-      <Card>
+      {/* State Selection Section */}
+      <Card className="shadow-md">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <MapPin className="w-4 h-4 text-accent" />
@@ -258,8 +258,8 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      {/* Tutorial */}
-      <Card>
+      {/* Tutorial Section */}
+      <Card className="shadow-md">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-accent" />
@@ -278,8 +278,8 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      {/* Legal Disclaimer */}
-      <Card className="border-amber-200 bg-amber-50/50">
+      {/* Legal Disclaimer Section */}
+      <Card className="border-amber-200 bg-amber-50/50 shadow-md">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2 text-amber-800">
             <AlertTriangle className="w-4 h-4" />
@@ -313,8 +313,8 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      {/* Support / Contact */}
-      <Card>
+      {/* Support & Contact Section */}
+      <Card className="shadow-md">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Mail className="w-4 h-4 text-accent" />
