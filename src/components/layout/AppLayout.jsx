@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import BottomTabBar, { primaryTabs } from '../navigation/BottomTabBar.jsx';
 import MobileHeader from '../navigation/MobileHeader.jsx';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import OnboardingModal from '@/components/onboarding/OnboardingModal';
 import { base44 } from '@/api/base44Client';
+import { LayoutDashboard, Settings, CreditCard, BookOpen } from 'lucide-react';
 
 export default function AppLayout() {
   const location = useLocation();
@@ -103,6 +104,62 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {/* Top Navigation Bar */}
+      <header className="sticky top-0 z-50 bg-card border-b shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <LayoutDashboard className="w-4 h-4 text-primary-foreground" />
+              </div>
+              <span className="font-bold text-lg">LandlordComply</span>
+            </div>
+            
+            <nav className="hidden md:flex items-center gap-1">
+              <Link
+                to="/dashboard"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                Dashboard
+              </Link>
+              <Link
+                to="/settings"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+              >
+                <Settings className="w-4 h-4" />
+                Settings
+              </Link>
+              <Link
+                to="/pricing"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+              >
+                <CreditCard className="w-4 h-4" />
+                Subscription
+              </Link>
+              <a
+                href="https://docs.landlordcomply.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+              >
+                <BookOpen className="w-4 h-4" />
+                Documentation
+              </a>
+            </nav>
+            
+            <div className="md:hidden">
+              <button
+                onClick={() => navigate('/settings')}
+                className="p-2 rounded-lg hover:bg-muted transition-colors"
+              >
+                <Settings className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+      
       {/* Mobile Header */}
       <MobileHeader 
         title={getPageTitle()} 
