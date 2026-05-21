@@ -49,6 +49,24 @@
     },
     "notes": {
       "type": "string"
+    },
+    "notice_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether a late notice has been sent for this payment"
+    },
+    "notice_sent_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date when late notice was sent"
+    },
+    "notice_type": {
+      "type": "string",
+      "enum": [
+        "late_rent_notice",
+        "late_rent_notice_failed"
+      ],
+      "description": "Type of notice sent"
     }
   },
   "required": [
@@ -59,20 +77,43 @@
   ],
   "rls": {
     "create": {
-      "_linked_by": {
-        "entity": "Property",
-        "field": "data.id",
-        "filter_field": "created_by",
-        "filter_value": "{{user.email}}"
-      }
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "_linked_by": {
+            "entity": "Tenant",
+            "field": "data.id",
+            "filter_field": "data.email",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
     "read": {
       "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
         {
           "_linked_by": {
             "entity": "Property",
             "field": "data.id",
             "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "_linked_by": {
+            "entity": "Tenant",
+            "field": "data.id",
+            "filter_field": "data.email",
             "filter_value": "{{user.email}}"
           }
         },
@@ -85,6 +126,9 @@
     },
     "update": {
       "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
         {
           "_linked_by": {
             "entity": "Property",
@@ -101,9 +145,21 @@
       ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     }
   }
 }
