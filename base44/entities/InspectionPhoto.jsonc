@@ -50,24 +50,7 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "_linked_by": {
-            "entity": "Property",
-            "field": "id",
-            "filter_field": "created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "created_by": "{{user.email}}"
     },
     "read": {
       "$or": [
@@ -77,16 +60,8 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "_linked_by": {
-            "entity": "Tenant",
-            "field": "id",
-            "filter_field": "data.email",
             "filter_value": "{{user.email}}"
           }
         },
@@ -105,7 +80,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
@@ -117,25 +92,6 @@
         }
       ]
     },
-    "delete": {
-      "$or": [
-        {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "_linked_by": {
-            "entity": "Property",
-            "field": "id",
-            "filter_field": "created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    }
+    "delete": null
   }
 }
