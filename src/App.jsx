@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { Suspense } from 'react';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -24,7 +25,8 @@ import {
   LazyPricing, 
   LazySettings, 
   LazyDocumentTemplates, 
-  LazyLeaseGenerator 
+  LazyLeaseGenerator,
+  LazyPage
 } from '@/components/navigation/LazyPages';
 
 const AuthenticatedApp = () => {
@@ -57,21 +59,21 @@ const AuthenticatedApp = () => {
       <Route path="/tenant-portal" element={<TenantPortal />} />
       <Route path="/subscription-confirm" element={<SubscriptionConfirm />} />
       <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<LazyDashboard />} />
-        <Route path="/properties" element={<LazyProperties />} />
-        <Route path="/tenants" element={<LazyTenants />} />
-        <Route path="/maintenance" element={<LazyMaintenance />} />
-        <Route path="/vendors" element={<LazyVendors />} />
-        <Route path="/inspections" element={<LazyInspections />} />
-        <Route path="/deposits" element={<LazyDeposits />} />
-        <Route path="/rent" element={<LazyRentStrikes />} />
-        <Route path="/violations" element={<LazyViolations />} />
-        <Route path="/notices" element={<LazyNotices />} />
-        <Route path="/entry-notices" element={<LazyEntryNotices />} />
-        <Route path="/pricing" element={<LazyPricing />} />
-        <Route path="/settings" element={<LazySettings />} />
-        <Route path="/templates" element={<LazyDocumentTemplates />} />
-        <Route path="/lease-generator" element={<LazyLeaseGenerator />} />
+        <Route path="/dashboard" element={<LazyPage Component={LazyDashboard} />} />
+        <Route path="/properties" element={<LazyPage Component={LazyProperties} />} />
+        <Route path="/tenants" element={<LazyPage Component={LazyTenants} />} />
+        <Route path="/maintenance" element={<LazyPage Component={LazyMaintenance} />} />
+        <Route path="/vendors" element={<LazyPage Component={LazyVendors} />} />
+        <Route path="/inspections" element={<LazyPage Component={LazyInspections} />} />
+        <Route path="/deposits" element={<LazyPage Component={LazyDeposits} />} />
+        <Route path="/rent" element={<LazyPage Component={LazyRentStrikes} />} />
+        <Route path="/violations" element={<LazyPage Component={LazyViolations} />} />
+        <Route path="/notices" element={<LazyPage Component={LazyNotices} />} />
+        <Route path="/entry-notices" element={<LazyPage Component={LazyEntryNotices} />} />
+        <Route path="/pricing" element={<LazyPage Component={LazyPricing} />} />
+        <Route path="/settings" element={<LazyPage Component={LazySettings} />} />
+        <Route path="/templates" element={<LazyPage Component={LazyDocumentTemplates} />} />
+        <Route path="/lease-generator" element={<LazyPage Component={LazyLeaseGenerator} />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
