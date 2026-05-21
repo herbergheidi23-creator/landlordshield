@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { FileText, Download, Loader2, MapPin, DollarSign, Calendar, Users, Home, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { FileText, Download, Loader2, MapPin, DollarSign, Calendar, Users, Home, AlertCircle, CheckCircle2, PenTool, Signature } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import PageHeader from '@/components/shared/PageHeader';
+import SignatureModal from '@/components/documents/SignatureModal';
 import { format } from 'date-fns';
 import { STATE_LAWS, US_STATES } from '@/lib/stateLaws';
 
@@ -24,6 +25,9 @@ export default function LeaseGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedLease, setGeneratedLease] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [documentRecord, setDocumentRecord] = useState(null);
+  const queryClient = useQueryClient();
 
   const { data: tenants = [] } = useQuery({
     queryKey: ['Tenant'],
@@ -49,6 +53,37 @@ export default function LeaseGenerator() {
     },
   });
 
+  const createDocumentMutation = useMutation({
+    mutationFn: async (leaseData) => {
+      const docData = {
+        title: `Lease Agreement - ${selectedTenant ? `${selectedTenant.first_name} ${selectedTenant.last_name}` : selectedProperty?.name}`,
+        document_type: 'lease',
+        property_id: selectedPropertyId,
+        tenant_id: selectedTenantId || null,
+        pdf_base64: leaseData.pdf_base64,
+        status: 'pending_signature',
+        metadata: {
+          lease_generated_at: new Date().toISOString()
+        }
+      };
+      const result = await base44.entities.Document.create(docData);
+      return result;
+    },
+  });
+
+  const signDocumentMutation = useMutation({
+    mutationFn: async ({ documentId, signatureData }) => {
+      const doc = await base44.entities.Document.get(documentId);
+      const updated = await base44.entities.Document.update(documentId, {
+        tenant_signed: true,
+        tenant_signature_data: signatureData,
+        status: doc.landlord_signed ? 'signed' : 'pending_signature',
+        fully_signed_at: doc.landlord_signed ? new Date().toISOString() : null
+      });
+      return updated;
+    },
+  });
+
   const handleGenerate = async () => {
     if (!selectedPropertyId) {
       alert('Please select a property');
@@ -66,6 +101,9 @@ export default function LeaseGenerator() {
 
       if (result.success) {
         setGeneratedLease(result);
+        // Create document record
+        const doc = await createDocumentMutation.mutateAsync(result);
+        setDocumentRecord(doc);
         setShowPreview(true);
       }
     } catch (error) {
@@ -73,6 +111,21 @@ export default function LeaseGenerator() {
       alert('Failed to generate lease. Please try again.');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleSignDocument = async (signatureData) => {
+    try {
+      await signDocumentMutation.mutateAsync({
+        documentId: documentRecord.id,
+        signatureData
+      });
+      queryClient.invalidateQueries({ queryKey: ['Document'] });
+      setShowSignatureModal(false);
+      alert('Document signed successfully!');
+    } catch (error) {
+      console.error('Error signing document:', error);
+      alert('Failed to sign document. Please try again.');
     }
   };
 
@@ -297,6 +350,21 @@ export default function LeaseGenerator() {
                   <Download className="w-4 h-4" />
                   Download PDF
                 </Button>
+                {documentRecord && documentRecord.status !== 'signed' && (
+                  <Button 
+                    onClick={() => setShowSignatureModal(true)} 
+                    className="gap-2 bg-emerald-600 hover:bg-emerald-700"
+                  >
+                    <PenTool className="w-4 h-4" />
+                    Sign Document
+                  </Button>
+                )}
+                {documentRecord?.status === 'signed' && (
+                  <Badge className="bg-green-100 text-green-700 px-3 py-1">
+                    <CheckCircle2 className="w-3 h-3 mr-1" />
+                    Signed
+                  </Badge>
+                )}
                 <Button variant="outline" onClick={() => setShowPreview(false)}>
                   Close
                 </Button>
@@ -305,6 +373,15 @@ export default function LeaseGenerator() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Signature Modal */}
+      <SignatureModal
+        open={showSignatureModal}
+        onOpenChange={setShowSignatureModal}
+        onSign={handleSignDocument}
+        tenantName={selectedTenant ? `${selectedTenant.first_name} ${selectedTenant.last_name}` : ''}
+        documentTitle={documentRecord?.title}
+      />
     </div>
   );
 }

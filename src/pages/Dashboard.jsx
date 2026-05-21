@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
-import { Building2, Users, Wrench, AlertTriangle, Clock, DollarSign, FileText, MapPin, Mail, CheckCircle2 } from 'lucide-react';
+import { Building2, Users, Wrench, AlertTriangle, Clock, DollarSign, FileText, MapPin, Mail, CheckCircle2, PenTool } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,6 +35,7 @@ export default function Dashboard() {
   const { data: violations } = useEntityCount('LeaseViolation');
   const { data: entryNotices } = useEntityCount('EntryNotice');
   const { data: rentPayments } = useEntityCount('RentPayment');
+  const { data: documents } = useEntityCount('Document');
   const { data: notificationLogs } = useQuery({
     queryKey: ['NotificationLog'],
     queryFn: () => base44.entities.NotificationLog.list(),
@@ -225,7 +226,22 @@ export default function Dashboard() {
       </Card>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Link to="/documents">
+          <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 shadow-md bg-gradient-to-br from-emerald-50 to-white">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-300">
+                <PenTool className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-base text-slate-900">Documents</h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  <span className="font-medium text-emerald-600">{documents.filter(d => d.status === 'signed').length}</span> signed · <span className="font-medium text-amber-600">{documents.filter(d => d.status === 'pending_signature').length}</span> pending
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
         <Link to="/notices">
           <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 shadow-md bg-gradient-to-br from-slate-50 to-white">
             <CardContent className="p-5 flex items-center gap-4">

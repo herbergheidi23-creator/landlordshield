@@ -27,6 +27,7 @@ import {
   LazySettings, 
   LazyDocumentTemplates, 
   LazyLeaseGenerator,
+  LazyDocuments,
   LazyPage
 } from '@/components/navigation/LazyPages';
 
@@ -76,6 +77,7 @@ const AuthenticatedApp = () => {
         <Route path="/settings" element={<LazyPage Component={LazySettings} />} />
         <Route path="/templates" element={<LazyPage Component={LazyDocumentTemplates} />} />
         <Route path="/lease-generator" element={<LazyPage Component={LazyLeaseGenerator} />} />
+        <Route path="/documents" element={<LazyPage Component={LazyDocuments} />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

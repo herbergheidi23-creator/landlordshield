@@ -1,0 +1,214 @@
+{
+  "name": "Document",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Document title"
+    },
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "lease",
+        "notice",
+        "addendum",
+        "other"
+      ],
+      "description": "Type of document"
+    },
+    "property_id": {
+      "type": "string",
+      "description": "Reference to Property"
+    },
+    "tenant_id": {
+      "type": "string",
+      "description": "Reference to Tenant"
+    },
+    "pdf_url": {
+      "type": "string",
+      "description": "URL of the generated PDF"
+    },
+    "pdf_base64": {
+      "type": "string",
+      "description": "Base64 encoded PDF content"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "pending_signature",
+        "signed",
+        "declined"
+      ],
+      "default": "draft",
+      "description": "Document signature status"
+    },
+    "tenant_signed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether tenant has signed"
+    },
+    "tenant_signature_data": {
+      "type": "object",
+      "properties": {
+        "signature_image": {
+          "type": "string",
+          "description": "Base64 encoded signature image"
+        },
+        "signed_at": {
+          "type": "string",
+          "description": "ISO timestamp when signed"
+        },
+        "ip_address": {
+          "type": "string",
+          "description": "IP address of signer"
+        },
+        "full_name": {
+          "type": "string",
+          "description": "Full name of signer"
+        }
+      },
+      "description": "Tenant signature details"
+    },
+    "landlord_signed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether landlord has signed"
+    },
+    "landlord_signature_data": {
+      "type": "object",
+      "properties": {
+        "signature_image": {
+          "type": "string",
+          "description": "Base64 encoded signature image"
+        },
+        "signed_at": {
+          "type": "string",
+          "description": "ISO timestamp when signed"
+        },
+        "full_name": {
+          "type": "string",
+          "description": "Full name of signer"
+        }
+      },
+      "description": "Landlord signature details"
+    },
+    "fully_signed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When both parties signed"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "notice_id": {
+          "type": "string"
+        },
+        "lease_generated_at": {
+          "type": "string"
+        }
+      },
+      "description": "Additional metadata"
+    }
+  },
+  "required": [
+    "title",
+    "document_type",
+    "property_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "_linked_by": {
+            "entity": "Tenant",
+            "field": "data.id",
+            "filter_field": "data.email",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "_linked_by": {
+            "entity": "Tenant",
+            "field": "data.id",
+            "filter_field": "data.email",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "_linked_by": {
+            "entity": "Tenant",
+            "field": "data.id",
+            "filter_field": "data.email",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -18,6 +18,7 @@ export const LazyPricing = lazy(() => import('@/pages/Pricing'));
 export const LazySettings = lazy(() => import('@/pages/Settings'));
 export const LazyDocumentTemplates = lazy(() => import('@/pages/DocumentTemplates'));
 export const LazyLeaseGenerator = lazy(() => import('@/pages/LeaseGenerator'));
+export const LazyDocuments = lazy(() => import('@/pages/Documents'));
 
 // Loading fallback component
 function PageLoadingFallback() {
