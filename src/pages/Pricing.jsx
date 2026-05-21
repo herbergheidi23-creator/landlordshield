@@ -9,7 +9,7 @@ const PLANS = [
   {
     id: 'starter',
     name: 'Starter',
-    price: 29,
+    price: 19,
     icon: Building2,
     description: 'Perfect for small landlords',
     features: [
@@ -18,12 +18,13 @@ const PLANS = [
       'Maintenance tracking',
       'Basic inspections',
       'Entry notices',
+      '10-day free trial',
     ],
   },
   {
     id: 'pro',
     name: 'Pro',
-    price: 79,
+    price: 49,
     icon: Zap,
     popular: true,
     description: 'For growing property portfolios',
@@ -35,12 +36,14 @@ const PLANS = [
       'Security deposit manager',
       'Lease violation tracking',
       'AI-powered documents',
+      'Vendor management',
+      '10-day free trial',
     ],
   },
   {
     id: 'enterprise',
     name: 'Enterprise',
-    price: 199,
+    price: 99,
     icon: Star,
     description: 'Unlimited scale & support',
     features: [
@@ -50,6 +53,8 @@ const PLANS = [
       'Custom lease templates',
       'Bulk tenant notifications',
       'Advanced analytics',
+      'Dedicated account manager',
+      '10-day free trial',
     ],
   },
 ];
@@ -101,7 +106,7 @@ export default function Pricing() {
     <div className="max-w-5xl mx-auto py-8">
       <div className="text-center mb-10">
         <h1 className="text-3xl font-bold mb-2">Choose Your Plan</h1>
-        <p className="text-muted-foreground">All plans billed monthly. Cancel anytime.</p>
+        <p className="text-muted-foreground">Start with a 10-day free trial. No charge during trial. Cancel anytime.</p>
         {activeSub && (
           <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-50 border border-green-200 text-green-700 text-sm">
             <Check className="w-4 h-4" />

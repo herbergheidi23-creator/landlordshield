@@ -3,17 +3,17 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 const PLANS = {
   starter: {
     name: "Starter Plan",
-    price: "29.00",
+    price: "19.00",
     description: "Up to 5 properties, core compliance tools",
   },
   pro: {
     name: "Pro Plan",
-    price: "79.00",
+    price: "49.00",
     description: "Up to 25 properties, all features + legal notices",
   },
   enterprise: {
     name: "Enterprise Plan",
-    price: "199.00",
+    price: "99.00",
     description: "Unlimited properties, priority support",
   },
 };
