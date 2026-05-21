@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { Switch } from '@/components/ui/switch';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +17,7 @@ import PageHeader from '@/components/shared/PageHeader';
 import FileAttachments from '@/components/shared/FileAttachments';
 import PropertyMediaGallery from '@/components/properties/PropertyMediaGallery';
 import IntelligentPropertiesDashboard from '@/components/properties/IntelligentPropertiesDashboard';
+import { useOptimisticUpdate, useOptimisticDelete } from '@/hooks/useOptimisticUpdate';
 
 const PROPERTY_TYPES = {
   single_family: 'Single Family',
@@ -69,6 +71,18 @@ export default function Properties() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['Property'] }),
   });
 
+  const { optimisticUpdate: optimisticCreateProperty } = useOptimisticUpdate(
+    createMutation.mutate,
+    queryClient,
+    ['Property']
+  );
+
+  const { optimisticDelete } = useOptimisticDelete(
+    deleteMutation.mutate,
+    queryClient,
+    ['Property']
+  );
+
   const [form, setForm] = useState({});
 
   const openCreate = () => { setEditing(null); setForm({}); setShowForm(true); };
@@ -78,7 +92,7 @@ export default function Properties() {
     if (editing) {
       updateMutation.mutate({ id: editing.id, data: form });
     } else {
-      createMutation.mutate(form);
+      optimisticCreateProperty(form);
     }
   };
 
@@ -163,7 +177,10 @@ export default function Properties() {
                       <DropdownMenuItem onClick={() => openEdit(p)}>
                         <Pencil className="w-3.5 h-3.5 mr-2" /> Edit
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive" onClick={() => deleteMutation.mutate(p.id)}>
+                      <DropdownMenuItem className="text-destructive" onClick={() => {
+                        deleteMutation.mutate(p.id);
+                        optimisticDelete(p.id);
+                      }}>
                         <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -220,14 +237,16 @@ export default function Properties() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Property Type</Label>
-                <Select value={form.property_type || ''} onValueChange={v => setForm({ ...form, property_type: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(PROPERTY_TYPES).map(([k, v]) => (
-                      <SelectItem key={k} value={k}>{v}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ResponsiveSelect 
+                  value={form.property_type || ''} 
+                  onValueChange={v => setForm({ ...form, property_type: v })}
+                  placeholder="Select type"
+                  label="Property Type"
+                >
+                  {Object.entries(PROPERTY_TYPES).map(([k, v]) => (
+                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                  ))}
+                </ResponsiveSelect>
               </div>
               <div>
                 <Label>Units</Label>
@@ -245,13 +264,15 @@ export default function Properties() {
             {/* Occupancy */}
             <div>
               <Label>Occupancy Status</Label>
-              <Select value={form.occupancy_status || 'vacant'} onValueChange={v => setForm({ ...form, occupancy_status: v })}>
-                <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="vacant">Vacant</SelectItem>
-                  <SelectItem value="rented">Rented</SelectItem>
-                </SelectContent>
-              </Select>
+              <ResponsiveSelect 
+                value={form.occupancy_status || 'vacant'} 
+                onValueChange={v => setForm({ ...form, occupancy_status: v })}
+                placeholder="Select status"
+                label="Occupancy Status"
+              >
+                <SelectItem value="vacant">Vacant</SelectItem>
+                <SelectItem value="rented">Rented</SelectItem>
+              </ResponsiveSelect>
             </div>
 
             {/* Renter & Lease info — only show when rented */}

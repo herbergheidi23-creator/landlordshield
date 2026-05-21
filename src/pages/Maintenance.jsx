@@ -10,10 +10,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import FileAttachments from '@/components/shared/FileAttachments';
+import { useOptimisticUpdate, useOptimisticDelete } from '@/hooks/useOptimisticUpdate';
 import { format } from 'date-fns';
 
 export default function Maintenance() {
@@ -48,6 +50,12 @@ export default function Maintenance() {
     mutationFn: ({ id, data }) => base44.entities.MaintenanceRequest.update(id, data),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['MaintenanceRequest'] }); setShowRespond(null); setResponseForm({}); },
   });
+
+  const { optimisticUpdate: optimisticCreate } = useOptimisticUpdate(
+    createMutation.mutate,
+    queryClient,
+    ['MaintenanceRequest']
+  );
 
   // Map old status values to new ones for backwards compatibility
   const mapStatus = (status) => {
@@ -228,33 +236,41 @@ export default function Maintenance() {
           <div className="space-y-4">
             <div>
               <Label>Priority</Label>
-              <Select value={form.priority || 'medium'} onValueChange={v => setForm({ ...form, priority: v })}>
-                <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                </SelectContent>
-              </Select>
+              <ResponsiveSelect 
+                value={form.priority || 'medium'} 
+                onValueChange={v => setForm({ ...form, priority: v })}
+                placeholder="Select priority"
+                label="Priority"
+              >
+                <SelectItem value="low">Low</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="high">High</SelectItem>
+              </ResponsiveSelect>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Property</Label>
-                <Select value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>{properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <ResponsiveSelect 
+                  value={form.property_id || ''} 
+                  onValueChange={v => setForm({ ...form, property_id: v })}
+                  placeholder="Select property"
+                  label="Property"
+                >
+                  {properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                </ResponsiveSelect>
               </div>
               <div>
                 <Label>Tenant</Label>
-                <Select value={form.tenant_id || ''} onValueChange={v => setForm({ ...form, tenant_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
-                      <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ResponsiveSelect 
+                  value={form.tenant_id || ''} 
+                  onValueChange={v => setForm({ ...form, tenant_id: v })}
+                  placeholder="Select tenant"
+                  label="Tenant"
+                >
+                  {tenants.filter(t => !form.property_id || t.property_id === form.property_id).map(t => (
+                    <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
+                  ))}
+                </ResponsiveSelect>
               </div>
             </div>
             <div><Label>Title</Label><Input value={form.title || ''} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Brief description" /></div>
@@ -291,7 +307,15 @@ export default function Maintenance() {
                 </div>
               )}
             </div>
-            <Button onClick={() => createMutation.mutate(form)} className="w-full" disabled={!form.priority || !form.property_id || !form.tenant_id || !form.title}>
+            <Button 
+              onClick={() => optimisticCreate({
+                ...form,
+                submitted_at: new Date().toISOString(),
+                status: 'pending',
+              })} 
+              className="w-full" 
+              disabled={!form.priority || !form.property_id || !form.tenant_id || !form.title}
+            >
               Submit Request
             </Button>
           </div>

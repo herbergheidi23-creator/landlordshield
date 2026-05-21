@@ -92,6 +92,25 @@
         }
       ]
     },
-    "delete": null
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "_linked_by": {
+            "entity": "Property",
+            "field": "data.id",
+            "filter_field": "created_by",
+            "filter_value": "{{user.email}}"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
   }
 }

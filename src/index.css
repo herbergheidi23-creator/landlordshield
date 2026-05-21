@@ -135,9 +135,6 @@
     background-position: center;
     background-attachment: fixed;
     background-repeat: no-repeat;
-    /* Prevent text selection on mobile */
-    user-select: none;
-    -webkit-user-select: none;
     /* Prevent pull-to-refresh on body level */
     overscroll-behavior-y: contain;
   }
@@ -213,6 +210,15 @@
   .touch-manipulation {
     touch-action: manipulation;
   }
+}
+
+/* Prevent text selection on interactive elements only */
+button,
+[role="button"],
+nav,
+header {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Pull-to-refresh styles */

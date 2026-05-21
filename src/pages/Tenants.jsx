@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +18,7 @@ import PageHeader from '@/components/shared/PageHeader';
 import FileAttachments from '@/components/shared/FileAttachments';
 import SignaturePad from '@/components/tenants/SignaturePad';
 import PhotoIDCapture from '@/components/tenants/PhotoIDCapture';
+import { useOptimisticUpdate, useOptimisticDelete } from '@/hooks/useOptimisticUpdate';
 import { format } from 'date-fns';
 
 export default function Tenants() {
@@ -56,12 +58,30 @@ export default function Tenants() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['Tenant'] }),
   });
 
+  const { optimisticUpdate: optimisticCreateTenant } = useOptimisticUpdate(
+    createMutation.mutate,
+    queryClient,
+    ['Tenant']
+  );
+
+  const { optimisticDelete } = useOptimisticDelete(
+    deleteMutation.mutate,
+    queryClient,
+    ['Tenant']
+  );
+
   const openCreate = () => { setEditing(null); setForm({}); setShowForm(true); };
   const openEdit = (t) => { setEditing(t); setForm(t); setShowForm(true); };
 
   const handleSave = () => {
-    if (editing) updateMutation.mutate({ id: editing.id, data: form });
-    else createMutation.mutate(form);
+    if (editing) {
+      updateMutation.mutate({ id: editing.id, data: form });
+    } else {
+      optimisticCreateTenant({
+        ...form,
+        portal_access_code: Math.random().toString(36).substring(2, 8).toUpperCase(),
+      });
+    }
   };
 
   const propName = (id) => properties.find(p => p.id === id)?.name || 'Unknown';
@@ -166,7 +186,10 @@ export default function Tenants() {
                               <FileText className="w-3.5 h-3.5 mr-2" /> View Documents
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuItem className="text-destructive" onClick={() => deleteMutation.mutate(t.id)}><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive" onClick={() => {
+                            deleteMutation.mutate(t.id);
+                            optimisticDelete(t.id);
+                          }}><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -193,10 +216,14 @@ export default function Tenants() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Property</Label>
-                <Select value={form.property_id || ''} onValueChange={v => setForm({ ...form, property_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select property" /></SelectTrigger>
-                  <SelectContent>{properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <ResponsiveSelect 
+                  value={form.property_id || ''} 
+                  onValueChange={v => setForm({ ...form, property_id: v })}
+                  placeholder="Select property"
+                  label="Property"
+                >
+                  {properties.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                </ResponsiveSelect>
               </div>
               <div><Label>Unit #</Label><Input value={form.unit_number || ''} onChange={e => setForm({ ...form, unit_number: e.target.value })} /></div>
             </div>
@@ -210,13 +237,15 @@ export default function Tenants() {
             </div>
             <div>
               <Label>Deposit Return Days</Label>
-              <Select value={String(form.deposit_return_days || 30)} onValueChange={v => setForm({ ...form, deposit_return_days: parseInt(v) })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="30">30 days (default)</SelectItem>
-                  <SelectItem value="60">60 days (if in lease)</SelectItem>
-                </SelectContent>
-              </Select>
+              <ResponsiveSelect 
+                value={String(form.deposit_return_days || 30)} 
+                onValueChange={v => setForm({ ...form, deposit_return_days: parseInt(v) })}
+                placeholder="Select days"
+                label="Deposit Return Days"
+              >
+                <SelectItem value="30">30 days (default)</SelectItem>
+                <SelectItem value="60">60 days (if in lease)</SelectItem>
+              </ResponsiveSelect>
             </div>
             <SignaturePad
               value={form.signature_url}
