@@ -112,7 +112,7 @@ export default function AppLayout() {
               <div className="w-9 h-9 rounded-lg bg-slate-900 flex items-center justify-center shadow-lg">
                 <LayoutDashboard className="w-5 h-5 text-white" />
               </div>
-              <span className="font-bold text-xl text-slate-900">LandlordComply</span>
+              <span className="font-bold text-xl text-slate-900">LandlordShield</span>
             </div>
             
             <nav className="hidden md:flex items-center gap-2">

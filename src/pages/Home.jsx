@@ -97,7 +97,7 @@ export default function Home() {
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-2">
               <Building2 className="w-6 h-6 text-primary" />
-              <span className="font-bold text-xl">LandlordComply</span>
+              <span className="font-bold text-xl">LandlordShield</span>
             </div>
             
             <div className="hidden md:flex items-center gap-8">
@@ -250,14 +250,14 @@ export default function Home() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-6">Ready to Simplify Property Management?</h2>
           <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Join hundreds of landlords who trust LandlordComply to keep their properties compliant and their tenants happy.
+            Join hundreds of landlords who trust LandlordShield to keep their properties compliant and their tenants happy.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button size="lg" asChild className="text-base px-8">
               <Link to="/pricing">Start Your 10-Day Free Trial</Link>
             </Button>
             <Button size="lg" variant="outline" asChild className="text-base px-8">
-              <a href="mailto:heidiherberg71@gmail.com?subject=LandlordComply - Sales Inquiry">
+              <a href="mailto:heidiherberg71@gmail.com?subject=LandlordShield - Sales Inquiry">
                 <Mail className="w-4 h-4 mr-2" /> Contact Sales
               </a>
             </Button>
@@ -272,7 +272,7 @@ export default function Home() {
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <Building2 className="w-6 h-6 text-primary" />
-                <span className="font-bold text-xl">LandlordComply</span>
+                <span className="font-bold text-xl">LandlordShield</span>
               </div>
               <p className="text-sm text-muted-foreground">
                 Professional property management software for compliant landlords.
@@ -313,7 +313,7 @@ export default function Home() {
           </div>
           
           <div className="border-t border-border/50 mt-12 pt-8 text-center text-sm text-muted-foreground">
-            <p>&copy; {new Date().getFullYear()} LandlordComply. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} LandlordShield. All rights reserved.</p>
             <p className="mt-2 text-xs">
               Disclaimer: This software is for informational purposes only and does not constitute legal advice.
             </p>

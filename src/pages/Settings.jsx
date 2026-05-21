@@ -263,7 +263,7 @@ export default function Settings() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-accent" />
-            How to Use LandlordComply
+            How to Use LandlordShield
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -288,7 +288,7 @@ export default function Settings() {
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-amber-900 leading-relaxed">
           <p>
-            <strong>LandlordComply is an informational tool only.</strong> This application is designed to help landlords
+            <strong>LandlordShield is an informational tool only.</strong> This application is designed to help landlords
             organize and track property management tasks and compliance timelines. It does not constitute legal advice,
             legal documentation, or a legal service of any kind.
           </p>
@@ -298,7 +298,7 @@ export default function Settings() {
             you understand your obligations.
           </p>
           <p>
-            <strong>The developer of LandlordComply assumes no responsibility or liability</strong> for any legal action,
+            <strong>The developer of LandlordShield assumes no responsibility or liability</strong> for any legal action,
             claim, fine, penalty, or adverse outcome — whether brought by or against a landlord or tenant — arising from
             the use of or reliance on information provided by this application.
           </p>
@@ -326,7 +326,7 @@ export default function Settings() {
             Need help with the application or want to cancel your subscription? Reach out directly:
           </p>
           <div className="p-4 bg-muted/40 rounded-lg space-y-2">
-            <p className="font-medium">LandlordComply Support</p>
+            <p className="font-medium">LandlordShield Support</p>
             <p className="flex items-center gap-2 text-muted-foreground">
               <Mail className="w-4 h-4" />
               heidiherberg71@gmail.com
@@ -345,7 +345,7 @@ export default function Settings() {
               size="sm" 
               variant="destructive" 
               className="gap-1.5"
-              onClick={() => window.location.href = 'mailto:heidiherberg71@gmail.com?subject=LandlordComply - Cancel Subscription'}
+              onClick={() => window.location.href = 'mailto:heidiherberg71@gmail.com?subject=LandlordShield - Cancel Subscription'}
             >
               <Mail className="w-3.5 h-3.5" /> Request Cancellation
             </Button>
@@ -353,7 +353,7 @@ export default function Settings() {
               size="sm" 
               variant="outline" 
               className="gap-1.5"
-              onClick={() => window.location.href = 'mailto:heidiherberg71@gmail.com?subject=LandlordComply - Help Request'}
+              onClick={() => window.location.href = 'mailto:heidiherberg71@gmail.com?subject=LandlordShield - Help Request'}
             >
               <Mail className="w-3.5 h-3.5" /> Get Help
             </Button>
