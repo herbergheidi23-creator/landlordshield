@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
+import EntryNoticePDF from '@/components/legal/EntryNoticePDF';
 import { format, differenceInHours } from 'date-fns';
 
 const ENTRY_REASONS = {
@@ -167,6 +168,11 @@ export default function EntryNotices() {
                     )}
                   </div>
                   <div className="flex gap-2 flex-wrap shrink-0">
+                    <EntryNoticePDF
+                      entry={e}
+                      tenant={tenants.find(t => t.id === e.tenant_id)}
+                      property={properties.find(p => p.id === e.property_id)}
+                    />
                     <Button size="sm" variant="outline" className="gap-1" onClick={() => handleEmailEntry(e)} disabled={emailingId === e.id}>
                       {emailingId === e.id ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
                       Email Tenant
