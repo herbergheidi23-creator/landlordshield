@@ -124,6 +124,8 @@ export default function RentStrikes() {
 
   // Tenant-submitted payments awaiting reconciliation (paid by tenant, not yet confirmed by landlord)
   const awaitingReconciliation = payments.filter(p => p.status === 'paid' && !p.reconciled && p.amount_paid > 0);
+  // Tenant-reported late payments (is_strike=true, not yet reconciled)
+  const tenantReportedLate = payments.filter(p => p.is_strike && !p.reconciled && p.amount_paid > 0);
 
   const filteredPayments = filterTenant === 'all' ? payments : payments.filter(p => p.tenant_id === filterTenant);
 
@@ -177,6 +179,35 @@ export default function RentStrikes() {
         </Card>
       </div>
 
+      {/* Tenant-Reported Late Payment Alert */}
+      {tenantReportedLate.length > 0 && (
+        <Card className="mb-4 border-red-300 bg-red-50/30">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold text-red-800">
+                    {tenantReportedLate.length} Tenant-Reported Late Payment{tenantReportedLate.length !== 1 ? 's' : ''} — Needs Review
+                  </p>
+                  <p className="text-xs text-red-700 mt-0.5">
+                    These exceed the state-specific grace period and have been flagged as strikes. Landlord email notifications have been sent.
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {tenantReportedLate.map(p => (
+                      <Badge key={p.id} className="bg-red-100 text-red-700 text-xs gap-1">
+                        <XCircle className="w-2.5 h-2.5" />
+                        {tenantName(p.tenant_id)} — {p.days_late}d late
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* 3-Strike Alerts */}
       {tenantsAt3Strikes.length > 0 && (
         <Card className="mb-6 border-amber-300 bg-amber-50/30">
@@ -209,6 +240,9 @@ export default function RentStrikes() {
               <CheckCircle2 className="w-3.5 h-3.5" /> Reconcile
               {awaitingReconciliation.length > 0 && (
                 <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-blue-600 text-white rounded-full">{awaitingReconciliation.length}</span>
+              )}
+              {tenantReportedLate.length > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-red-600 text-white rounded-full">{tenantReportedLate.length}</span>
               )}
             </TabsTrigger>
             <TabsTrigger value="pending" className="gap-2"><Clock className="w-3.5 h-3.5" /> Pending / Late</TabsTrigger>
@@ -297,6 +331,50 @@ export default function RentStrikes() {
 
         {/* Reconciliation Queue */}
         <TabsContent value="reconcile">
+          {/* Late reports needing immediate attention */}
+          {tenantReportedLate.length > 0 && (
+            <Card className="mb-4 border-red-200">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2 text-red-700">
+                  <AlertTriangle className="w-4 h-4" /> Late Payments — Strike Eligible
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">These exceeded the state grace period. Each counts as a strike unless you confirm otherwise.</p>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {tenantReportedLate.map(p => (
+                    <div key={p.id} className="flex items-center justify-between p-4 rounded-lg border border-red-200 bg-red-50/30">
+                      <div>
+                        <p className="font-semibold text-sm">{tenantName(p.tenant_id)}</p>
+                        <p className="text-xs text-muted-foreground">{propName(p.property_id)}</p>
+                        <p className="text-sm mt-0.5">
+                          ${p.amount_paid?.toLocaleString()} paid on{' '}
+                          {p.paid_date && format(new Date(p.paid_date), 'MMM d, yyyy')}
+                          {' '}(due {p.due_date && format(new Date(p.due_date), 'MMM d, yyyy')})
+                        </p>
+                        <p className="text-xs text-red-600 font-medium mt-0.5">{p.days_late} days late — Strike flagged</p>
+                        {p.notes && <p className="text-xs text-muted-foreground italic mt-0.5">{p.notes}</p>}
+                        {p.proof_url && (
+                          <a href={p.proof_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1">
+                            <Paperclip className="w-3 h-3" /> View Proof
+                          </a>
+                        )}
+                      </div>
+                      <div className="flex gap-2 items-start">
+                        <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => reconcilePayment(p, false)}>
+                          <XCircle className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => reconcilePayment(p, true)}>
+                          <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Confirm
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Tenant-Reported Payments</CardTitle>

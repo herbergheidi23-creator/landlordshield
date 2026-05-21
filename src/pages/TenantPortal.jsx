@@ -311,16 +311,26 @@ export default function TenantPortal() {
     setUploadingProof(false);
   };
 
+  // State-specific grace periods
+  const STATE_GRACE_PERIODS = {
+    AL:5,AK:0,AZ:5,AR:5,CA:3,CO:7,CT:9,DE:5,FL:3,GA:0,HI:0,ID:3,IL:5,IN:0,
+    IA:3,KS:3,KY:0,LA:0,ME:15,MD:5,MA:30,MI:0,MN:0,MS:0,MO:0,MT:3,NE:0,NV:3,
+    NH:0,NJ:5,NM:3,NY:5,NC:5,ND:0,OH:0,OK:5,OR:4,PA:0,RI:15,SC:5,SD:0,TN:5,
+    TX:2,UT:3,VT:0,VA:5,WA:0,WV:0,WI:0,WY:0,DC:0,
+  };
+
   const logPaymentMutation = useMutation({
     mutationFn: async (data) => {
-      // If reporting against an existing pending invoice, update it
+      const stateCode = property?.state || 'CO';
+      const gracePeriod = STATE_GRACE_PERIODS[stateCode] ?? 0;
+
+      let savedPayment;
+
       if (data.existing_payment_id) {
         const existing = myPayments.find(p => p.id === data.existing_payment_id);
-        const dueDate = new Date(existing.due_date);
-        const paidDate = new Date(data.paid_date);
-        const daysLate = Math.max(0, Math.floor((paidDate - dueDate) / (1000 * 60 * 60 * 24)));
-        const isStrike = daysLate > 10;
-        return base44.entities.RentPayment.update(data.existing_payment_id, {
+        const daysLate = Math.max(0, Math.floor((new Date(data.paid_date) - new Date(existing.due_date)) / 86400000));
+        const isStrike = daysLate > gracePeriod;
+        savedPayment = await base44.entities.RentPayment.update(data.existing_payment_id, {
           amount_paid: data.amount_paid,
           paid_date: data.paid_date,
           days_late: daysLate,
@@ -330,26 +340,54 @@ export default function TenantPortal() {
           notes: data.notes || '',
           proof_url: data.proof_url || '',
         });
+        // Notify landlord if late beyond grace period
+        if (isStrike) {
+          base44.functions.invoke('notifyLatePayment', {
+            payment_id: data.existing_payment_id,
+            tenant_id: tenant.id,
+            property_id: tenant.property_id,
+            paid_date: data.paid_date,
+            due_date: existing.due_date,
+            amount_paid: data.amount_paid,
+            amount_due: existing.amount_due,
+            days_late: daysLate,
+            notes: data.notes || '',
+            proof_url: data.proof_url || '',
+          }).catch(console.error);
+        }
+      } else {
+        const daysLate = Math.max(0, Math.floor((new Date(data.paid_date) - new Date(data.due_date)) / 86400000));
+        const isStrike = daysLate > gracePeriod;
+        savedPayment = await base44.entities.RentPayment.create({
+          tenant_id: tenant.id,
+          property_id: tenant.property_id,
+          amount_due: data.amount_due,
+          amount_paid: data.amount_paid,
+          due_date: data.due_date,
+          paid_date: data.paid_date,
+          days_late: daysLate,
+          is_strike: isStrike,
+          status: isStrike ? 'late' : 'paid',
+          reconciled: false,
+          notes: data.notes || '',
+          proof_url: data.proof_url || '',
+        });
+        if (isStrike) {
+          base44.functions.invoke('notifyLatePayment', {
+            payment_id: savedPayment.id,
+            tenant_id: tenant.id,
+            property_id: tenant.property_id,
+            paid_date: data.paid_date,
+            due_date: data.due_date,
+            amount_paid: data.amount_paid,
+            amount_due: data.amount_due,
+            days_late: daysLate,
+            notes: data.notes || '',
+            proof_url: data.proof_url || '',
+          }).catch(console.error);
+        }
       }
-      // Otherwise create a new record
-      const dueDate = new Date(data.due_date);
-      const paidDate = new Date(data.paid_date);
-      const daysLate = Math.max(0, Math.floor((paidDate - dueDate) / (1000 * 60 * 60 * 24)));
-      const isStrike = daysLate > 10;
-      return base44.entities.RentPayment.create({
-        tenant_id: tenant.id,
-        property_id: tenant.property_id,
-        amount_due: data.amount_due,
-        amount_paid: data.amount_paid,
-        due_date: data.due_date,
-        paid_date: data.paid_date,
-        days_late: daysLate,
-        is_strike: isStrike,
-        status: isStrike ? 'late' : 'paid',
-        reconciled: false,
-        notes: data.notes || '',
-        proof_url: data.proof_url || '',
-      });
+      return savedPayment;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['RentPayment'] }); setPaymentForm({}); },
   });
@@ -508,6 +546,11 @@ export default function TenantPortal() {
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">
                     Upload proof of payment (receipt, bank screenshot, check image). Your landlord will confirm it.
+                    {property?.state && (() => {
+                      const STATE_GRACE_PERIODS = {AL:5,AK:0,AZ:5,AR:5,CA:3,CO:7,CT:9,DE:5,FL:3,GA:0,HI:0,ID:3,IL:5,IN:0,IA:3,KS:3,KY:0,LA:0,ME:15,MD:5,MA:30,MI:0,MN:0,MS:0,MO:0,MT:3,NE:0,NV:3,NH:0,NJ:5,NM:3,NY:5,NC:5,ND:0,OH:0,OK:5,OR:4,PA:0,RI:15,SC:5,SD:0,TN:5,TX:2,UT:3,VT:0,VA:5,WA:0,WV:0,WI:0,WY:0,DC:0};
+                      const gp = STATE_GRACE_PERIODS[property.state] ?? 0;
+                      return gp > 0 ? <span className="block mt-0.5 text-blue-600">ℹ️ {property.state} has a {gp}-day grace period before a payment is considered late.</span> : null;
+                    })()}
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
