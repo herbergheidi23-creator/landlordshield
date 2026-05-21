@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Scale, Plus, AlertTriangle, CheckCircle2, XCircle, DollarSign, RefreshCw, Clock, Filter } from 'lucide-react';
+import { Scale, Plus, AlertTriangle, CheckCircle2, XCircle, DollarSign, RefreshCw, Clock, Filter, Mail, FileText, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -65,6 +65,8 @@ export default function RentStrikes() {
   const tenantsAt3Strikes = tenants.filter(t => t.status === 'active' && getStrikesForTenant(t.id) >= 3);
 
   const [processingAuto, setProcessingAuto] = useState(false);
+  const [generatingInvoices, setGeneratingInvoices] = useState(false);
+  const [sendingReminder, setSendingReminder] = useState(null);
   const [filterTenant, setFilterTenant] = useState('all');
 
   const markAsPaid = (payment) => {
@@ -96,6 +98,19 @@ export default function RentStrikes() {
     setProcessingAuto(false);
   };
 
+  const generateInvoices = async () => {
+    setGeneratingInvoices(true);
+    await base44.functions.invoke('generateRentInvoices', {});
+    await queryClient.invalidateQueries({ queryKey: ['RentPayment'] });
+    setGeneratingInvoices(false);
+  };
+
+  const sendReminder = async (payment) => {
+    setSendingReminder(payment.id);
+    await base44.functions.invoke('sendPaymentReminder', { payment_id: payment.id });
+    setSendingReminder(null);
+  };
+
   // Ledger summary stats
   const activePending = payments.filter(p => p.status === 'pending');
   const activeLate = payments.filter(p => p.status === 'late');
@@ -122,6 +137,10 @@ export default function RentStrikes() {
         <Button variant="outline" onClick={runAutoProcess} disabled={processingAuto} className="gap-2">
           <RefreshCw className={`w-4 h-4 ${processingAuto ? 'animate-spin' : ''}`} />
           {processingAuto ? 'Processing...' : 'Auto-Process'}
+        </Button>
+        <Button variant="outline" onClick={generateInvoices} disabled={generatingInvoices} className="gap-2">
+          <FileText className={`w-4 h-4 ${generatingInvoices ? 'animate-pulse' : ''}`} />
+          {generatingInvoices ? 'Generating...' : 'Generate Monthly Invoices'}
         </Button>
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> Log Payment</Button>
       </PageHeader>
@@ -250,9 +269,23 @@ export default function RentStrikes() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {p.status === 'pending' && (
-                          <Button size="sm" variant="outline" onClick={() => markAsPaid(p)}>Mark Paid</Button>
-                        )}
+                       <div className="flex gap-2">
+                         {p.status === 'pending' && (
+                           <Button size="sm" variant="outline" onClick={() => markAsPaid(p)}>Mark Paid</Button>
+                         )}
+                         {(p.status === 'pending' || p.status === 'late') && (
+                           <Button
+                             size="sm"
+                             variant="outline"
+                             className="gap-1 text-blue-600 border-blue-200 hover:bg-blue-50"
+                             onClick={() => sendReminder(p)}
+                             disabled={sendingReminder === p.id}
+                           >
+                             <Send className="w-3 h-3" />
+                             {sendingReminder === p.id ? '...' : 'Remind'}
+                           </Button>
+                         )}
+                       </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -340,7 +373,19 @@ export default function RentStrikes() {
                           <Badge className={p.status === 'late' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>{p.status}</Badge>
                         </TableCell>
                         <TableCell>
-                          <Button size="sm" variant="outline" onClick={() => markAsPaid(p)}>Mark Paid</Button>
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" onClick={() => markAsPaid(p)}>Mark Paid</Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1 text-blue-600 border-blue-200 hover:bg-blue-50"
+                              onClick={() => sendReminder(p)}
+                              disabled={sendingReminder === p.id}
+                            >
+                              <Send className="w-3 h-3" />
+                              {sendingReminder === p.id ? 'Sending...' : 'Remind'}
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
