@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Users, Plus, Phone, Mail, MoreVertical, Pencil, Trash2, Home } from 'lucide-react';
+import { Users, Plus, Phone, Mail, MoreVertical, Pencil, Trash2, Home, FileText, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ExportButton from '@/components/shared/ExportButton';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,12 +15,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import FileAttachments from '@/components/shared/FileAttachments';
+import SignaturePad from '@/components/tenants/SignaturePad';
+import PhotoIDCapture from '@/components/tenants/PhotoIDCapture';
 import { format } from 'date-fns';
 
 export default function Tenants() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
+  const [viewingDocs, setViewingDocs] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: tenants = [], isLoading } = useQuery({
@@ -158,6 +161,11 @@ export default function Tenants() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => openEdit(t)}><Pencil className="w-3.5 h-3.5 mr-2" /> Edit</DropdownMenuItem>
+                          {(t.signature_url || t.photo_id_url) && (
+                            <DropdownMenuItem onClick={() => setViewingDocs(t)}>
+                              <FileText className="w-3.5 h-3.5 mr-2" /> View Documents
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem className="text-destructive" onClick={() => deleteMutation.mutate(t.id)}><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -210,6 +218,14 @@ export default function Tenants() {
                 </SelectContent>
               </Select>
             </div>
+            <SignaturePad
+              value={form.signature_url}
+              onChange={(url) => setForm({ ...form, signature_url: url, signed_at: url ? new Date().toISOString() : null })}
+            />
+            <PhotoIDCapture
+              value={form.photo_id_url}
+              onChange={(url) => setForm({ ...form, photo_id_url: url })}
+            />
             <FileAttachments
               label="Lease Agreements & Documents"
               value={form.attachments || []}
@@ -219,6 +235,88 @@ export default function Tenants() {
               {editing ? 'Update Tenant' : 'Add Tenant'}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Documents Dialog */}
+      <Dialog open={!!viewingDocs} onOpenChange={() => setViewingDocs(null)}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Tenant Documents - {viewingDocs?.first_name} {viewingDocs?.last_name}
+            </DialogTitle>
+          </DialogHeader>
+          {viewingDocs && (
+            <div className="space-y-6">
+              {/* Signature */}
+              {viewingDocs.signature_url && (
+                <div>
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <FileText className="w-4 h-4" /> Electronic Signature
+                  </h4>
+                  <div className="border rounded-lg p-4 bg-muted/30">
+                    <img 
+                      src={viewingDocs.signature_url} 
+                      alt="Signature" 
+                      className="h-24 border-b border-dashed"
+                    />
+                    {viewingDocs.signed_at && (
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Signed: {format(new Date(viewingDocs.signed_at), 'MMM d, yyyy h:mm a')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Photo ID */}
+              {viewingDocs.photo_id_url && (
+                <div>
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4" /> Photo ID
+                  </h4>
+                  <div className="border rounded-lg overflow-hidden">
+                    <img 
+                      src={viewingDocs.photo_id_url} 
+                      alt="Photo ID" 
+                      className="w-full h-auto max-h-96 object-contain bg-white"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Attachments */}
+              {viewingDocs.attachments?.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <FileText className="w-4 h-4" /> Additional Documents ({viewingDocs.attachments.length})
+                  </h4>
+                  <div className="space-y-2">
+                    {viewingDocs.attachments.map((att, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+                        <span className="text-sm truncate">{att.name}</span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          asChild
+                        >
+                          <a href={att.url} target="_blank" rel="noopener noreferrer">
+                            View
+                          </a>
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!viewingDocs.signature_url && !viewingDocs.photo_id_url && (!viewingDocs.attachments || viewingDocs.attachments.length === 0) && (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  No documents on file
+                </p>
+              )}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

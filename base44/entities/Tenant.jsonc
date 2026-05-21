@@ -57,6 +57,18 @@
       "type": "string",
       "description": "Access code for tenant portal"
     },
+    "signature_url": {
+      "type": "string",
+      "description": "URL of tenant's electronic signature image"
+    },
+    "signed_at": {
+      "type": "string",
+      "description": "ISO timestamp when lease was signed"
+    },
+    "photo_id_url": {
+      "type": "string",
+      "description": "URL of tenant's photo ID image"
+    },
     "attachments": {
       "type": "array",
       "items": {
