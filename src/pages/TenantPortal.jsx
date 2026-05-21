@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import {
   Shield, Wrench, Clock, CheckCircle2, Send, Home, FileText,
   ExternalLink, Paperclip, AlertTriangle, ChevronDown, ChevronUp, MessageSquare,
-  DollarSign, CalendarCheck, XCircle
+  DollarSign, CalendarCheck, XCircle, Upload, Image, TrendingUp, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -302,8 +302,36 @@ export default function TenantPortal() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['Communication'] }); setMessageForm(''); },
   });
 
+  const [uploadingProof, setUploadingProof] = useState(false);
+
+  const uploadProofImage = async (file) => {
+    setUploadingProof(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    setPaymentForm(prev => ({ ...prev, proof_url: file_url }));
+    setUploadingProof(false);
+  };
+
   const logPaymentMutation = useMutation({
-    mutationFn: (data) => {
+    mutationFn: async (data) => {
+      // If reporting against an existing pending invoice, update it
+      if (data.existing_payment_id) {
+        const existing = myPayments.find(p => p.id === data.existing_payment_id);
+        const dueDate = new Date(existing.due_date);
+        const paidDate = new Date(data.paid_date);
+        const daysLate = Math.max(0, Math.floor((paidDate - dueDate) / (1000 * 60 * 60 * 24)));
+        const isStrike = daysLate > 10;
+        return base44.entities.RentPayment.update(data.existing_payment_id, {
+          amount_paid: data.amount_paid,
+          paid_date: data.paid_date,
+          days_late: daysLate,
+          is_strike: isStrike,
+          status: isStrike ? 'late' : 'paid',
+          reconciled: false,
+          notes: data.notes || '',
+          proof_url: data.proof_url || '',
+        });
+      }
+      // Otherwise create a new record
       const dueDate = new Date(data.due_date);
       const paidDate = new Date(data.paid_date);
       const daysLate = Math.max(0, Math.floor((paidDate - dueDate) / (1000 * 60 * 60 * 24)));
@@ -318,7 +346,9 @@ export default function TenantPortal() {
         days_late: daysLate,
         is_strike: isStrike,
         status: isStrike ? 'late' : 'paid',
+        reconciled: false,
         notes: data.notes || '',
+        proof_url: data.proof_url || '',
       });
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['RentPayment'] }); setPaymentForm({}); },
@@ -397,116 +427,231 @@ export default function TenantPortal() {
           {/* ── Rent Payments ── */}
           <TabsContent value="payments" className="mt-4">
             <div className="space-y-4">
-              {/* Pending payments from landlord */}
-              {myPayments.filter(p => p.status === 'pending').length > 0 && (
-                <Card className="border-amber-300 bg-amber-50/30">
-                  <CardContent className="p-4">
-                    <p className="text-sm font-semibold text-amber-800 mb-2 flex items-center gap-2">
-                      <Clock className="w-4 h-4" /> Payments Due
-                    </p>
-                    {myPayments.filter(p => p.status === 'pending').map(p => (
-                      <div key={p.id} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
-                        <div>
-                          <p className="font-medium">${p.amount_due?.toLocaleString()} due</p>
-                          <p className="text-xs text-muted-foreground">{format(new Date(p.due_date), 'MMM d, yyyy')}</p>
+
+              {/* Balance Summary */}
+              {(() => {
+                const pendingPayments = myPayments.filter(p => p.status === 'pending' || p.status === 'late');
+                const totalOutstanding = pendingPayments.reduce((s, p) => s + (p.amount_due || 0), 0);
+                const latePayments = myPayments.filter(p => p.status === 'late');
+                const paidCount = myPayments.filter(p => p.status === 'paid').length;
+                return (
+                  <div className="grid grid-cols-3 gap-3">
+                    <Card className={totalOutstanding > 0 ? 'border-amber-300' : ''}>
+                      <CardContent className="p-3 text-center">
+                        <p className="text-[10px] text-muted-foreground mb-0.5">Outstanding</p>
+                        <p className={`text-lg font-bold ${totalOutstanding > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                          ${totalOutstanding.toLocaleString()}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">{pendingPayments.length} invoice{pendingPayments.length !== 1 ? 's' : ''}</p>
+                      </CardContent>
+                    </Card>
+                    <Card className={latePayments.length > 0 ? 'border-red-300' : ''}>
+                      <CardContent className="p-3 text-center">
+                        <p className="text-[10px] text-muted-foreground mb-0.5">Late / Overdue</p>
+                        <p className={`text-lg font-bold ${latePayments.length > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+                          {latePayments.length}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">payments</p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className="p-3 text-center">
+                        <p className="text-[10px] text-muted-foreground mb-0.5">Paid On Time</p>
+                        <p className="text-lg font-bold text-emerald-600">{paidCount}</p>
+                        <p className="text-[10px] text-muted-foreground">payments</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                );
+              })()}
+
+              {/* Outstanding Invoices */}
+              {myPayments.filter(p => p.status === 'pending' || p.status === 'late').length > 0 && (
+                <Card className="border-amber-200 bg-amber-50/30">
+                  <CardHeader className="pb-2 pt-4 px-4">
+                    <CardTitle className="text-sm font-semibold text-amber-800 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4" /> Outstanding Invoices
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-4 pb-4 space-y-2">
+                    {myPayments.filter(p => p.status === 'pending' || p.status === 'late').map(p => {
+                      const overdueDays = p.due_date ? Math.max(0, Math.floor((new Date() - new Date(p.due_date)) / (1000 * 60 * 60 * 24))) : 0;
+                      return (
+                        <div key={p.id} className="flex items-center justify-between bg-white rounded-lg p-3 border border-amber-100">
+                          <div>
+                            <p className="font-semibold text-sm">${p.amount_due?.toLocaleString()}</p>
+                            <p className="text-xs text-muted-foreground">Due {format(new Date(p.due_date), 'MMM d, yyyy')}</p>
+                            {overdueDays > 0 && <p className="text-xs text-red-600 font-medium">{overdueDays} days overdue</p>}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge className={p.status === 'late' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
+                              {p.status === 'late' ? 'Late' : 'Pending'}
+                            </Badge>
+                            <Button size="sm" variant="outline" className="text-xs h-7"
+                              onClick={() => setPaymentForm({ existing_payment_id: p.id, amount_paid: p.amount_due, due_date: p.due_date })}>
+                              Report Payment
+                            </Button>
+                          </div>
                         </div>
-                        <Badge className="bg-amber-100 text-amber-700">Pending</Badge>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </CardContent>
                 </Card>
               )}
 
-              {/* Log a payment */}
+              {/* Report / Log a payment */}
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <CalendarCheck className="w-4 h-4" /> Log a Rent Payment
+                    <CalendarCheck className="w-4 h-4" />
+                    {paymentForm.existing_payment_id ? 'Report Payment for Invoice' : 'Self-Report a Rent Payment'}
                   </CardTitle>
-                  <p className="text-xs text-muted-foreground">Record when you paid your rent. Your landlord will reconcile it on their end.</p>
+                  <p className="text-xs text-muted-foreground">
+                    Upload proof of payment (receipt, bank screenshot, check image). Your landlord will confirm it.
+                  </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label>Amount Due ($)</Label>
-                      <Input
-                        type="number"
-                        placeholder={tenant?.rent_amount || ''}
-                        value={paymentForm.amount_due || ''}
-                        onChange={e => setPaymentForm({ ...paymentForm, amount_due: parseFloat(e.target.value) || 0 })}
-                      />
+                  {paymentForm.existing_payment_id && (
+                    <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200 text-sm">
+                      <span className="text-blue-800 font-medium">
+                        Reporting for invoice due {paymentForm.due_date && format(new Date(paymentForm.due_date), 'MMM d, yyyy')}
+                      </span>
+                      <button className="text-xs text-blue-500 underline" onClick={() => setPaymentForm({})}>clear</button>
                     </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <Label>Amount Paid ($)</Label>
                       <Input
                         type="number"
+                        placeholder={tenant?.rent_amount?.toString() || ''}
                         value={paymentForm.amount_paid || ''}
                         onChange={e => setPaymentForm({ ...paymentForm, amount_paid: parseFloat(e.target.value) || 0 })}
                       />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label>Rent Due Date</Label>
-                      <Input type="date" value={paymentForm.due_date || ''} onChange={e => setPaymentForm({ ...paymentForm, due_date: e.target.value })} />
                     </div>
                     <div>
                       <Label>Date Paid</Label>
                       <Input type="date" value={paymentForm.paid_date || ''} onChange={e => setPaymentForm({ ...paymentForm, paid_date: e.target.value })} />
                     </div>
                   </div>
+
+                  {!paymentForm.existing_payment_id && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label>Amount Due ($)</Label>
+                        <Input
+                          type="number"
+                          placeholder={tenant?.rent_amount?.toString() || ''}
+                          value={paymentForm.amount_due || ''}
+                          onChange={e => setPaymentForm({ ...paymentForm, amount_due: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label>Rent Due Date</Label>
+                        <Input type="date" value={paymentForm.due_date || ''} onChange={e => setPaymentForm({ ...paymentForm, due_date: e.target.value })} />
+                      </div>
+                    </div>
+                  )}
+
                   <div>
                     <Label>Notes (optional)</Label>
-                    <Input placeholder="e.g. paid via check #1042" value={paymentForm.notes || ''} onChange={e => setPaymentForm({ ...paymentForm, notes: e.target.value })} />
+                    <Input placeholder="e.g. paid via Venmo, check #1042, Zelle" value={paymentForm.notes || ''} onChange={e => setPaymentForm({ ...paymentForm, notes: e.target.value })} />
+                  </div>
+
+                  {/* Proof of payment upload */}
+                  <div>
+                    <Label>Proof of Payment</Label>
+                    {paymentForm.proof_url ? (
+                      <div className="mt-1.5 flex items-center gap-3 p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+                        <img src={paymentForm.proof_url} alt="Proof" className="w-16 h-16 object-cover rounded-md border" />
+                        <div className="flex-1">
+                          <p className="text-sm text-emerald-700 font-medium">Image uploaded</p>
+                          <button className="text-xs text-emerald-600 underline" onClick={() => setPaymentForm(prev => ({ ...prev, proof_url: null }))}>Remove</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <label className="mt-1.5 flex flex-col items-center justify-center gap-2 p-4 rounded-lg border-2 border-dashed border-border hover:border-primary/40 hover:bg-muted/30 transition-colors cursor-pointer">
+                        {uploadingProof
+                          ? <><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" /><span className="text-xs text-muted-foreground">Uploading...</span></>
+                          : <><Upload className="w-5 h-5 text-muted-foreground" /><span className="text-xs text-muted-foreground text-center">Tap to upload receipt, bank screenshot, or check image<br/><span className="text-[10px]">JPG, PNG, PDF accepted</span></span></>
+                        }
+                        <input type="file" accept="image/*,.pdf" className="hidden" onChange={e => e.target.files?.[0] && uploadProofImage(e.target.files[0])} />
+                      </label>
+                    )}
                   </div>
 
                   {logPaymentMutation.isSuccess && (
                     <div className="flex items-center gap-2 p-3 bg-emerald-50 rounded-lg">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      <p className="text-sm text-emerald-700">Payment logged successfully!</p>
+                      <p className="text-sm text-emerald-700">Payment reported! Your landlord will confirm it shortly.</p>
                     </div>
                   )}
 
                   <Button
                     className="w-full"
                     onClick={() => logPaymentMutation.mutate(paymentForm)}
-                    disabled={!paymentForm.amount_due || !paymentForm.amount_paid || !paymentForm.due_date || !paymentForm.paid_date || logPaymentMutation.isPending}
+                    disabled={
+                      !paymentForm.amount_paid || !paymentForm.paid_date ||
+                      (!paymentForm.existing_payment_id && (!paymentForm.amount_due || !paymentForm.due_date)) ||
+                      logPaymentMutation.isPending || uploadingProof
+                    }
                   >
-                    {logPaymentMutation.isPending ? 'Logging...' : 'Log Payment'}
+                    {logPaymentMutation.isPending ? 'Submitting...' : 'Submit Payment Report'}
                   </Button>
                 </CardContent>
               </Card>
 
-              {/* Payment history */}
-              {myPayments.filter(p => p.status !== 'pending').length > 0 && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base">Payment History</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    {myPayments.filter(p => p.status !== 'pending').map(p => (
-                      <div key={p.id} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
-                        <div>
-                          <p className="font-medium">${p.amount_paid?.toLocaleString()} paid</p>
-                          <p className="text-xs text-muted-foreground">
-                            Due {format(new Date(p.due_date), 'MMM d, yyyy')}
-                            {p.paid_date && ` · Paid ${format(new Date(p.paid_date), 'MMM d, yyyy')}`}
-                          </p>
-                          {p.notes && <p className="text-xs text-muted-foreground italic">{p.notes}</p>}
+              {/* Full Payment History */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4" /> Full Payment History
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {myPayments.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">No payment records yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {myPayments.map(p => (
+                        <div key={p.id} className={`rounded-lg border p-3 text-sm ${p.status === 'late' ? 'border-red-200 bg-red-50/20' : p.status === 'pending' ? 'border-amber-200 bg-amber-50/20' : 'border-border'}`}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap mb-1">
+                                <span className="font-semibold">
+                                  {p.status === 'pending' ? `$${p.amount_due?.toLocaleString()} due` : `$${p.amount_paid?.toLocaleString()} paid`}
+                                </span>
+                                <Badge className={
+                                  p.status === 'paid' ? 'bg-emerald-100 text-emerald-700' :
+                                  p.status === 'late' ? 'bg-red-100 text-red-700' :
+                                  p.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                                  'bg-gray-100 text-gray-600'
+                                }>{p.status}</Badge>
+                                {p.is_strike && <Badge className="bg-red-100 text-red-600 gap-1 text-[10px]"><XCircle className="w-2.5 h-2.5" />Strike</Badge>}
+                                {p.reconciled && <Badge className="bg-emerald-100 text-emerald-700 text-[10px]">✓ Confirmed</Badge>}
+                                {p.status !== 'pending' && !p.reconciled && <Badge className="bg-blue-100 text-blue-700 text-[10px]">Awaiting Confirmation</Badge>}
+                              </div>
+                              <p className="text-xs text-muted-foreground">
+                                Due {format(new Date(p.due_date), 'MMM d, yyyy')}
+                                {p.paid_date && ` · Paid ${format(new Date(p.paid_date), 'MMM d, yyyy')}`}
+                                {p.days_late > 0 && <span className="text-red-600"> · {p.days_late}d late</span>}
+                              </p>
+                              {p.notes && <p className="text-xs text-muted-foreground italic mt-0.5">{p.notes}</p>}
+                            </div>
+                            {p.proof_url && (
+                              <a href={p.proof_url} target="_blank" rel="noopener noreferrer">
+                                <img src={p.proof_url} alt="Proof" className="w-12 h-12 object-cover rounded-md border shrink-0 hover:opacity-80 transition-opacity" />
+                              </a>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <Badge className={
-                            p.status === 'paid' ? 'bg-emerald-100 text-emerald-700' :
-                            p.status === 'late' ? 'bg-red-100 text-red-700' :
-                            'bg-gray-100 text-gray-600'
-                          }>{p.status}</Badge>
-                          {p.is_strike && <Badge className="bg-red-100 text-red-600 gap-1 text-[10px]"><XCircle className="w-2.5 h-2.5" /> Strike</Badge>}
-                        </div>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
             </div>
           </TabsContent>
 

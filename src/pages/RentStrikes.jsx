@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Scale, Plus, AlertTriangle, CheckCircle2, XCircle, DollarSign, RefreshCw, Clock, Filter, Mail, FileText, Send } from 'lucide-react';
+import { Scale, Plus, AlertTriangle, CheckCircle2, XCircle, DollarSign, RefreshCw, Clock, Filter, Mail, FileText, Send, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -322,8 +322,13 @@ export default function RentStrikes() {
                         </p>
                         {p.notes && <p className="text-xs text-muted-foreground italic mt-0.5">{p.notes}</p>}
                         {p.days_late > 0 && <p className="text-xs text-amber-600 mt-0.5">{p.days_late} days late</p>}
+                        {p.proof_url && (
+                          <a href={p.proof_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1">
+                            <Paperclip className="w-3 h-3" /> View Proof of Payment
+                          </a>
+                        )}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 items-start">
                         <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => reconcilePayment(p, false)}>
                           <XCircle className="w-3.5 h-3.5" />
                         </Button>

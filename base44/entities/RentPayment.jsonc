@@ -46,6 +46,10 @@
       "default": false,
       "description": "True once landlord has confirmed the tenant-reported payment"
     },
+    "proof_url": {
+      "type": "string",
+      "description": "URL of tenant-uploaded proof of payment image or PDF"
+    },
     "notes": {
       "type": "string"
     }
