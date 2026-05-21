@@ -39,7 +39,7 @@ export default function Dashboard() {
 
   const activeTenants = tenants.filter(t => t.status === 'active');
   const openMaintenance = maintenance.filter(m => !['completed', 'resolved'].includes(m.status));
-  const emergencyMaintenance = openMaintenance.filter(m => m.category === 'life_health_safety' || m.priority === 'high');
+  const emergencyMaintenance = openMaintenance.filter(m => m.priority === 'high');
   const pendingDeposits = deposits.filter(d => d.status === 'pending');
   const unresolvedViolations = violations.filter(v => !v.resolved);
 
@@ -149,8 +149,8 @@ export default function Dashboard() {
                       <CountdownCard
                       title={m.title}
                       deadlineISO={m.deadlineISO}
-                      icon={(m.category === 'life_health_safety' || m.priority === 'high') ? AlertTriangle : Wrench}
-                      type={(m.category === 'life_health_safety' || m.priority === 'high') ? '24hr Emergency' : '72hr Standard'}
+                      icon={m.priority === 'high' ? AlertTriangle : Wrench}
+                      type={m.priority === 'high' ? '24hr Emergency' : '72hr Standard'}
                       subtitle={`Submitted ${new Date(m.submitted_at).toLocaleDateString()}`}
                       />
                     </Link>
