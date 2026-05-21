@@ -56,6 +56,21 @@
     "portal_access_code": {
       "type": "string",
       "description": "Access code for tenant portal"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Lease agreements and other documents"
     }
   },
   "required": [

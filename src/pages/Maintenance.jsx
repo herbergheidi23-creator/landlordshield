@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Wrench, Plus, AlertTriangle, Clock, CheckCircle2, Upload, FileText } from 'lucide-react';
+import { Wrench, Plus, AlertTriangle, Clock, CheckCircle2, FileText, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ExportButton from '@/components/shared/ExportButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
+import FileAttachments from '@/components/shared/FileAttachments';
 import CountdownCard from '@/components/dashboard/CountdownCard';
 import { format } from 'date-fns';
 
@@ -170,6 +171,11 @@ export default function Maintenance() {
                       </Badge>
                       <Badge className={config.color}>{(r.status || 'submitted').replace(/_/g, ' ')}</Badge>
                       {isOverdue && <Badge className="bg-red-600 text-white">OVERDUE</Badge>}
+                      {r.attachments?.length > 0 && (
+                        <Badge variant="outline" className="gap-1 text-xs">
+                          <Paperclip className="w-3 h-3" /> {r.attachments.length}
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground mb-1">{r.description}</p>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -235,6 +241,11 @@ export default function Maintenance() {
             </div>
             <div><Label>Title</Label><Input value={form.title || ''} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Brief description" /></div>
             <div><Label>Description</Label><Textarea value={form.description || ''} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Detailed description of the issue" /></div>
+            <FileAttachments
+              label="Supporting Documents / Photos"
+              value={form.attachments || []}
+              onChange={v => setForm({ ...form, attachments: v })}
+            />
             <Button onClick={() => createMutation.mutate(form)} className="w-full" disabled={!form.category || !form.property_id || !form.tenant_id || !form.title}>
               Submit Request
             </Button>
@@ -278,19 +289,11 @@ export default function Maintenance() {
                   <Label>Contractor License #</Label>
                   <Input value={responseForm.contractor_license || ''} onChange={e => setResponseForm({ ...responseForm, contractor_license: e.target.value })} />
                 </div>
-                <div>
-                  <Label>Upload Invoice</Label>
-                  <Input type="file" accept=".pdf,.jpg,.png" onChange={handleUploadInvoice} />
-                  {responseForm.invoice_urls?.length > 0 && (
-                    <div className="mt-2 flex gap-2">
-                      {responseForm.invoice_urls.map((url, i) => (
-                        <Badge key={i} variant="secondary" className="gap-1">
-                          <FileText className="w-3 h-3" /> Invoice {i + 1}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <FileAttachments
+                  label="Invoices & Completion Documents"
+                  value={responseForm.attachments || []}
+                  onChange={v => setResponseForm({ ...responseForm, attachments: v })}
+                />
               </>
             )}
             <Button onClick={handleResponseSave} className="w-full">

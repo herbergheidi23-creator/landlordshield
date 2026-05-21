@@ -55,6 +55,21 @@
     "image_url": {
       "type": "string",
       "description": "Property photo URL"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Inspection reports, permits, and other documents"
     }
   },
   "required": [

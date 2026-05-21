@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
+import FileAttachments from '@/components/shared/FileAttachments';
 
 const PROPERTY_TYPES = {
   single_family: 'Single Family',
@@ -196,6 +197,11 @@ export default function Properties() {
               />
               <Label className="text-sm">I own 5 or fewer single-family homes (enables 5-Day Demand notices)</Label>
             </div>
+            <FileAttachments
+              label="Inspection Reports & Documents"
+              value={form.attachments || []}
+              onChange={v => setForm({ ...form, attachments: v })}
+            />
             <Button onClick={handleSave} className="w-full" disabled={!form.name || !form.address}>
               {editing ? 'Update Property' : 'Add Property'}
             </Button>

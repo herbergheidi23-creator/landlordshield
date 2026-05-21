@@ -75,6 +75,21 @@
     "deadline_hours": {
       "type": "number",
       "description": "24 for emergency, 72 for standard"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Additional invoices, photos, and documents"
     }
   },
   "required": [

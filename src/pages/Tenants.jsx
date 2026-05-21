@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
+import FileAttachments from '@/components/shared/FileAttachments';
 import { format } from 'date-fns';
 
 export default function Tenants() {
@@ -209,6 +210,11 @@ export default function Tenants() {
                 </SelectContent>
               </Select>
             </div>
+            <FileAttachments
+              label="Lease Agreements & Documents"
+              value={form.attachments || []}
+              onChange={v => setForm({ ...form, attachments: v })}
+            />
             <Button onClick={handleSave} className="w-full" disabled={!form.first_name || !form.last_name || !form.property_id}>
               {editing ? 'Update Tenant' : 'Add Tenant'}
             </Button>
