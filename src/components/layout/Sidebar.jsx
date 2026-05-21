@@ -16,7 +16,8 @@ import {
   Scale,
   CreditCard,
   Settings,
-  LayoutTemplate
+  LayoutTemplate,
+  BookOpen
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -34,6 +35,7 @@ const navItems = [
   { label: 'Notices', icon: Shield, path: '/notices' },
   { label: 'Entry Notices', icon: DoorOpen, path: '/entry-notices' },
   { label: 'Doc Templates', icon: LayoutTemplate, path: '/templates' },
+  { label: 'Lease Generator', icon: BookOpen, path: '/lease-generator' },
   { label: 'Subscription', icon: CreditCard, path: '/pricing' },
   { label: 'Settings & Help', icon: Settings, path: '/settings' },
 ];

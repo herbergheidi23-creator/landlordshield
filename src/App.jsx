@@ -22,6 +22,7 @@ import Pricing from '@/pages/Pricing';
 import SubscriptionConfirm from '@/pages/SubscriptionConfirm';
 import Settings from '@/pages/Settings';
 import DocumentTemplates from '@/pages/DocumentTemplates';
+import LeaseGenerator from '@/pages/LeaseGenerator';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -66,6 +67,7 @@ const AuthenticatedApp = () => {
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/templates" element={<DocumentTemplates />} />
+        <Route path="/lease-generator" element={<LeaseGenerator />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
