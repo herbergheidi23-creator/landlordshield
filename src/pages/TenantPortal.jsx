@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Shield, Wrench, Camera, MessageSquare, AlertTriangle, Clock, CheckCircle2, Send, Home } from 'lucide-react';
+import {
+  Shield, Wrench, Clock, CheckCircle2, Send, Home, FileText,
+  ExternalLink, Paperclip, AlertTriangle, ChevronDown, ChevronUp, MessageSquare
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,49 +13,267 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { format } from 'date-fns';
+import { format, differenceInDays } from 'date-fns';
 
+// ─── Login Screen ────────────────────────────────────────────────────────────
+function LoginScreen({ value, onChange, onSubmit }) {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
+      <Card className="w-full max-w-sm shadow-2xl">
+        <CardHeader className="text-center pb-2">
+          <div className="w-14 h-14 rounded-2xl bg-primary mx-auto mb-4 flex items-center justify-center shadow-lg">
+            <Shield className="w-7 h-7 text-primary-foreground" />
+          </div>
+          <CardTitle className="text-xl">Tenant Portal</CardTitle>
+          <p className="text-sm text-muted-foreground mt-1">Enter your access code to view your lease, submit repairs, and more.</p>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-4">
+          <Input
+            value={value}
+            onChange={e => onChange(e.target.value.toUpperCase())}
+            placeholder="e.g. AB12CD"
+            className="text-center text-xl tracking-[0.4em] font-mono h-12"
+            onKeyDown={e => e.key === 'Enter' && onSubmit()}
+          />
+          <Button onClick={onSubmit} className="w-full h-11">Access My Portal</Button>
+          <p className="text-center text-xs text-muted-foreground">Your access code was provided by your landlord.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Status Badge ─────────────────────────────────────────────────────────────
+const STATUS_COLORS = {
+  submitted: 'bg-amber-100 text-amber-700',
+  acknowledged: 'bg-blue-100 text-blue-700',
+  in_progress: 'bg-purple-100 text-purple-700',
+  completed: 'bg-emerald-100 text-emerald-700',
+  disputed: 'bg-red-100 text-red-700',
+};
+
+// ─── Request Card (repair history) ──────────────────────────────────────────
+function RequestCard({ req }) {
+  const [open, setOpen] = useState(false);
+  const isEmergency = req.category === 'life_health_safety';
+
+  return (
+    <Card className={`overflow-hidden ${isEmergency ? 'border-red-200' : ''}`}>
+      <CardContent className="p-4">
+        <button className="w-full text-left" onClick={() => setOpen(o => !o)}>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                {isEmergency && <span className="text-xs">🚨</span>}
+                <span className="font-semibold text-sm">{req.title}</span>
+                <Badge className={STATUS_COLORS[req.status] || 'bg-gray-100 text-gray-600'}>
+                  {req.status?.replace(/_/g, ' ')}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Submitted {req.submitted_at && format(new Date(req.submitted_at), 'MMM d, yyyy h:mm a')}
+              </p>
+            </div>
+            {open ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0 mt-1" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />}
+          </div>
+        </button>
+
+        {open && (
+          <div className="mt-3 pt-3 border-t space-y-2">
+            {req.description && <p className="text-sm text-muted-foreground">{req.description}</p>}
+            {req.response_notes && (
+              <div className="p-3 bg-blue-50 rounded-lg text-sm">
+                <p className="font-medium text-blue-800 text-xs mb-1">Landlord Response</p>
+                <p className="text-blue-700">{req.response_notes}</p>
+              </div>
+            )}
+            {req.completion_notes && (
+              <div className="p-3 bg-emerald-50 rounded-lg text-sm">
+                <p className="font-medium text-emerald-800 text-xs mb-1">Completion Notes</p>
+                <p className="text-emerald-700">{req.completion_notes}</p>
+                {req.contractor_name && <p className="text-xs text-emerald-600 mt-1">Contractor: {req.contractor_name}</p>}
+              </div>
+            )}
+            {req.completed_at && (
+              <p className="text-xs text-muted-foreground">Completed: {format(new Date(req.completed_at), 'MMM d, yyyy')}</p>
+            )}
+            {/* Attachments on the request */}
+            {req.attachments?.length > 0 && (
+              <div>
+                <p className="text-xs font-medium mb-1">Documents</p>
+                <div className="space-y-1">
+                  {req.attachments.map((f, i) => (
+                    <a key={i} href={f.url} target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-xs text-primary hover:underline">
+                      <Paperclip className="w-3 h-3" /> {f.name}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Lease Documents Tab ─────────────────────────────────────────────────────
+function LeaseDocuments({ tenant, property }) {
+  const docs = tenant?.attachments || [];
+  const propDocs = property?.attachments || [];
+
+  const daysLeft = tenant?.lease_end
+    ? differenceInDays(new Date(tenant.lease_end), new Date())
+    : null;
+
+  const getIcon = (name = '') => {
+    if (/\.(jpg|jpeg|png|gif|webp)$/i.test(name)) return '🖼️';
+    if (/\.pdf$/i.test(name)) return '📄';
+    if (/\.(doc|docx)$/i.test(name)) return '📝';
+    return '📎';
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Lease Summary */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Home className="w-4 h-4" /> Your Lease Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="p-3 bg-muted rounded-lg">
+              <p className="text-xs text-muted-foreground mb-0.5">Property</p>
+              <p className="font-medium">{property?.name || '—'}</p>
+              {property?.address && <p className="text-xs text-muted-foreground">{property.address}</p>}
+            </div>
+            <div className="p-3 bg-muted rounded-lg">
+              <p className="text-xs text-muted-foreground mb-0.5">Unit</p>
+              <p className="font-medium">{tenant?.unit_number || 'N/A'}</p>
+            </div>
+            <div className="p-3 bg-muted rounded-lg">
+              <p className="text-xs text-muted-foreground mb-0.5">Monthly Rent</p>
+              <p className="font-medium">{tenant?.rent_amount ? `$${tenant.rent_amount.toLocaleString()}` : '—'}</p>
+            </div>
+            <div className="p-3 bg-muted rounded-lg">
+              <p className="text-xs text-muted-foreground mb-0.5">Security Deposit</p>
+              <p className="font-medium">{tenant?.security_deposit ? `$${tenant.security_deposit.toLocaleString()}` : '—'}</p>
+            </div>
+          </div>
+
+          {tenant?.lease_start && tenant?.lease_end && (
+            <div className={`p-3 rounded-lg text-sm ${daysLeft !== null && daysLeft < 60 ? 'bg-amber-50 border border-amber-200' : 'bg-muted'}`}>
+              <p className="text-xs text-muted-foreground mb-0.5">Lease Period</p>
+              <p className="font-medium">
+                {format(new Date(tenant.lease_start), 'MMM d, yyyy')} — {format(new Date(tenant.lease_end), 'MMM d, yyyy')}
+              </p>
+              {daysLeft !== null && (
+                <p className={`text-xs mt-0.5 ${daysLeft < 60 ? 'text-amber-700 font-medium' : 'text-muted-foreground'}`}>
+                  {daysLeft > 0 ? `${daysLeft} days remaining` : 'Lease has ended'}
+                </p>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Tenant Documents */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <FileText className="w-4 h-4" /> Lease Documents
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {docs.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No documents have been attached yet. Contact your landlord for copies.</p>
+          ) : (
+            <div className="space-y-2">
+              {docs.map((f, i) => (
+                <a
+                  key={i}
+                  href={f.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors group"
+                >
+                  <span className="text-xl leading-none">{getIcon(f.name)}</span>
+                  <span className="flex-1 text-sm font-medium truncate">{f.name}</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </a>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Property Documents */}
+      {propDocs.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Home className="w-4 h-4" /> Property Documents
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {propDocs.map((f, i) => (
+                <a
+                  key={i}
+                  href={f.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors group"
+                >
+                  <span className="text-xl leading-none">{getIcon(f.name)}</span>
+                  <span className="flex-1 text-sm font-medium truncate">{f.name}</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </a>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// ─── Main Component ──────────────────────────────────────────────────────────
 export default function TenantPortal() {
   const urlParams = new URLSearchParams(window.location.search);
   const accessCode = urlParams.get('code');
   const [enteredCode, setEnteredCode] = useState(accessCode || '');
-  const [verified, setVerified] = useState(!!accessCode);
+  const [verified, setVerified] = useState(false);
   const [tenantId, setTenantId] = useState(null);
+  const [codeError, setCodeError] = useState(false);
   const [form, setForm] = useState({});
   const [messageForm, setMessageForm] = useState('');
   const queryClient = useQueryClient();
 
-  const { data: tenants = [] } = useQuery({
-    queryKey: ['Tenant'], queryFn: () => base44.entities.Tenant.list(), initialData: [],
-  });
-  const { data: properties = [] } = useQuery({
-    queryKey: ['Property'], queryFn: () => base44.entities.Property.list(), initialData: [],
-  });
-  const { data: maintenance = [] } = useQuery({
-    queryKey: ['MaintenanceRequest'], queryFn: () => base44.entities.MaintenanceRequest.list('-created_date'), initialData: [],
-  });
-  const { data: entryNotices = [] } = useQuery({
-    queryKey: ['EntryNotice'], queryFn: () => base44.entities.EntryNotice.list('-created_date'), initialData: [],
-  });
-  const { data: communications = [] } = useQuery({
-    queryKey: ['Communication'], queryFn: () => base44.entities.Communication.list('-created_date'), initialData: [],
-  });
+  const { data: tenants = [] } = useQuery({ queryKey: ['Tenant'], queryFn: () => base44.entities.Tenant.list(), initialData: [] });
+  const { data: properties = [] } = useQuery({ queryKey: ['Property'], queryFn: () => base44.entities.Property.list(), initialData: [] });
+  const { data: maintenance = [] } = useQuery({ queryKey: ['MaintenanceRequest'], queryFn: () => base44.entities.MaintenanceRequest.list('-created_date'), initialData: [] });
+  const { data: entryNotices = [] } = useQuery({ queryKey: ['EntryNotice'], queryFn: () => base44.entities.EntryNotice.list('-created_date'), initialData: [] });
+  const { data: communications = [] } = useQuery({ queryKey: ['Communication'], queryFn: () => base44.entities.Communication.list('-created_date'), initialData: [] });
 
-  const tenant = tenants.find(t => t.id === tenantId || t.portal_access_code === enteredCode);
+  const tenant = tenants.find(t => t.id === tenantId);
+  const property = tenant ? properties.find(p => p.id === tenant.property_id) : null;
+  const myMaintenance = tenant ? maintenance.filter(m => m.tenant_id === tenant.id) : [];
+  const myEntryNotices = tenant ? entryNotices.filter(e => e.tenant_id === tenant.id && e.status === 'scheduled') : [];
+  const myComms = tenant ? communications.filter(c => c.tenant_id === tenant.id) : [];
 
-  const handleVerify = () => {
-    const found = tenants.find(t => t.portal_access_code === enteredCode);
-    if (found) {
-      setTenantId(found.id);
-      setVerified(true);
-    }
+  const tryVerify = (code) => {
+    const found = tenants.find(t => t.portal_access_code === (code || enteredCode));
+    if (found) { setTenantId(found.id); setVerified(true); setCodeError(false); }
+    else if (tenants.length > 0) setCodeError(true);
   };
 
+  // Auto-verify from URL ?code= param once tenants load
   useEffect(() => {
-    if (accessCode && tenants.length > 0) {
-      const found = tenants.find(t => t.portal_access_code === accessCode);
-      if (found) { setTenantId(found.id); setVerified(true); }
-    }
+    if (accessCode && tenants.length > 0 && !verified) tryVerify(accessCode);
   }, [accessCode, tenants]);
 
   const createRequestMutation = useMutation({
@@ -77,141 +298,154 @@ export default function TenantPortal() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['Communication'] }); setMessageForm(''); },
   });
 
-  const property = tenant ? properties.find(p => p.id === tenant.property_id) : null;
-  const myMaintenance = tenant ? maintenance.filter(m => m.tenant_id === tenant.id) : [];
-  const myEntryNotices = tenant ? entryNotices.filter(e => e.tenant_id === tenant.id && e.status === 'scheduled') : [];
-  const myComms = tenant ? communications.filter(c => c.tenant_id === tenant.id) : [];
-
   if (!verified || !tenant) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="w-12 h-12 rounded-xl bg-primary mx-auto mb-3 flex items-center justify-center">
-              <Shield className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <CardTitle>Tenant Portal</CardTitle>
-            <p className="text-sm text-muted-foreground">Enter your access code to continue</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Input
-              value={enteredCode}
-              onChange={e => setEnteredCode(e.target.value.toUpperCase())}
-              placeholder="Enter access code"
-              className="text-center text-lg tracking-widest"
-            />
-            <Button onClick={handleVerify} className="w-full">Access Portal</Button>
-          </CardContent>
-        </Card>
-      </div>
+      <LoginScreen
+        value={enteredCode}
+        onChange={(v) => { setEnteredCode(v); setCodeError(false); }}
+        onSubmit={() => tryVerify()}
+      />
     );
   }
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      {/* Header */}
+      <header className="border-b bg-card sticky top-0 z-10 shadow-sm">
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
               <Shield className="w-4 h-4 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-sm font-bold">CO Comply · Tenant Portal</h1>
+              <h1 className="text-sm font-bold leading-tight">Tenant Portal</h1>
               <p className="text-[10px] text-muted-foreground">{tenant.first_name} {tenant.last_name} · {property?.name}</p>
             </div>
           </div>
+          <Badge variant="outline" className="text-[10px] font-mono">{tenant.portal_access_code}</Badge>
         </div>
       </header>
 
-      <div className="max-w-3xl mx-auto p-4 space-y-6">
-        {/* Entry Notices */}
+      <div className="max-w-2xl mx-auto p-4 space-y-4">
+        {/* Entry Notice Alert */}
         {myEntryNotices.length > 0 && (
-          <Card className="border-amber-300 bg-amber-50/30">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-amber-700 flex items-center gap-2">
-                <Clock className="w-4 h-4" /> Upcoming Entry Notices
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {myEntryNotices.map(e => (
-                <div key={e.id} className="py-2 border-b last:border-0 text-sm">
-                  <p className="font-medium">{e.reason?.replace(/_/g, ' ')}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {e.entry_date && format(new Date(e.entry_date), 'MMM d, yyyy')} {e.entry_time && `at ${e.entry_time}`}
-                  </p>
+          <Card className="border-amber-300 bg-amber-50/50">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <Clock className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold text-amber-800">Upcoming Entry Notice</p>
+                  {myEntryNotices.map(e => (
+                    <p key={e.id} className="text-xs text-amber-700 mt-0.5">
+                      {e.reason?.replace(/_/g, ' ')} on {e.entry_date && format(new Date(e.entry_date), 'MMM d, yyyy')}
+                      {e.entry_time && ` at ${e.entry_time}`}
+                    </p>
+                  ))}
                 </div>
-              ))}
+              </div>
             </CardContent>
           </Card>
         )}
 
-        <Tabs defaultValue="request">
-          <TabsList className="w-full">
-            <TabsTrigger value="request" className="flex-1 gap-1"><Wrench className="w-3.5 h-3.5" /> Request Repair</TabsTrigger>
-            <TabsTrigger value="history" className="flex-1 gap-1"><Clock className="w-3.5 h-3.5" /> My Requests</TabsTrigger>
-            <TabsTrigger value="messages" className="flex-1 gap-1"><MessageSquare className="w-3.5 h-3.5" /> Messages</TabsTrigger>
+        <Tabs defaultValue="documents">
+          <TabsList className="w-full grid grid-cols-4">
+            <TabsTrigger value="documents" className="gap-1 text-xs"><FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Lease</span> Docs</TabsTrigger>
+            <TabsTrigger value="request" className="gap-1 text-xs"><Wrench className="w-3.5 h-3.5" />Repair</TabsTrigger>
+            <TabsTrigger value="history" className="gap-1 text-xs relative">
+              <Clock className="w-3.5 h-3.5" /><span className="hidden sm:inline">History</span>
+              {myMaintenance.filter(m => m.status !== 'completed').length > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-amber-500 text-white text-[9px] rounded-full flex items-center justify-center font-bold">
+                  {myMaintenance.filter(m => m.status !== 'completed').length}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="messages" className="gap-1 text-xs"><MessageSquare className="w-3.5 h-3.5" />Messages</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="request">
+          {/* ── Lease Documents ── */}
+          <TabsContent value="documents" className="mt-4">
+            <LeaseDocuments tenant={tenant} property={property} />
+          </TabsContent>
+
+          {/* ── Submit Repair ── */}
+          <TabsContent value="request" className="mt-4">
             <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Submit Repair Request</CardTitle>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Submit a Repair Request</CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  Under Colorado law (SB24-094), your landlord must respond within 24 hours for emergencies or 72 hours for standard repairs.
+                  Under Colorado law (SB24-094), your landlord must respond within <strong>24 hrs</strong> for emergencies or <strong>72 hrs</strong> for standard repairs.
                 </p>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label>Is this an emergency?</Label>
+                  <Label>Type of repair</Label>
                   <Select value={form.category || ''} onValueChange={v => setForm({ ...form, category: v })}>
-                    <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="life_health_safety">🚨 Life/Health/Safety Emergency (no heat, no water, gas leak)</SelectItem>
-                      <SelectItem value="standard">Standard Repair</SelectItem>
+                      <SelectItem value="life_health_safety">🚨 Emergency — Life / Health / Safety (no heat, gas leak, flooding)</SelectItem>
+                      <SelectItem value="standard">🔧 Standard Repair</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                <div><Label>What's the problem?</Label><Input value={form.title || ''} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Brief description" /></div>
-                <div><Label>Details</Label><Textarea value={form.description || ''} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Please describe the issue in detail" /></div>
-                <Button onClick={() => createRequestMutation.mutate(form)} className="w-full" disabled={!form.category || !form.title}>
-                  Submit Request
+                <div>
+                  <Label>What is the problem?</Label>
+                  <Input value={form.title || ''} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Heater not working" />
+                </div>
+                <div>
+                  <Label>Details</Label>
+                  <Textarea value={form.description || ''} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Please describe the issue in detail, including when it started." className="resize-none" rows={4} />
+                </div>
+
+                {form.category === 'life_health_safety' && (
+                  <div className="flex items-start gap-2 p-3 bg-red-50 rounded-lg border border-red-200">
+                    <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                    <p className="text-xs text-red-700">If this is a gas leak or immediate danger, also call 911 and your gas/utility provider immediately.</p>
+                  </div>
+                )}
+
+                {createRequestMutation.isSuccess && (
+                  <div className="flex items-center gap-2 p-3 bg-emerald-50 rounded-lg">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <p className="text-sm text-emerald-700">Request submitted! Your landlord has been notified.</p>
+                  </div>
+                )}
+
+                <Button
+                  onClick={() => createRequestMutation.mutate(form)}
+                  className="w-full"
+                  disabled={!form.category || !form.title || createRequestMutation.isPending}
+                >
+                  {createRequestMutation.isPending ? 'Submitting...' : 'Submit Repair Request'}
                 </Button>
               </CardContent>
             </Card>
           </TabsContent>
 
-          <TabsContent value="history">
+          {/* ── Repair History ── */}
+          <TabsContent value="history" className="mt-4">
             <div className="space-y-3">
               {myMaintenance.length === 0 ? (
-                <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">No repair requests yet.</CardContent></Card>
-              ) : myMaintenance.map(m => (
-                <Card key={m.id}>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-sm">{m.title}</h3>
-                      <Badge className={m.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
-                        {m.status?.replace(/_/g, ' ')}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{m.description}</p>
-                    {m.submitted_at && <p className="text-xs text-muted-foreground mt-1">Submitted: {format(new Date(m.submitted_at), 'MMM d, yyyy h:mm a')}</p>}
-                    {m.response_notes && <div className="mt-2 p-2 bg-muted rounded text-xs"><span className="font-medium">Landlord response: </span>{m.response_notes}</div>}
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <Wrench className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground">No repair requests submitted yet.</p>
                   </CardContent>
                 </Card>
-              ))}
+              ) : myMaintenance.map(m => <RequestCard key={m.id} req={m} />)}
             </div>
           </TabsContent>
 
-          <TabsContent value="messages">
+          {/* ── Messages ── */}
+          <TabsContent value="messages" className="mt-4">
             <Card>
               <CardContent className="p-4">
-                <div className="space-y-3 max-h-96 overflow-y-auto mb-4">
+                <div className="space-y-3 max-h-80 overflow-y-auto mb-4 pr-1">
                   {myComms.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">No messages yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-6">No messages yet.</p>
                   ) : myComms.map(c => (
-                    <div key={c.id} className={`p-3 rounded-lg text-sm ${c.sender_role === 'tenant' ? 'bg-primary/5 ml-8' : 'bg-muted mr-8'}`}>
+                    <div key={c.id} className={`p-3 rounded-xl text-sm ${c.sender_role === 'tenant' ? 'bg-primary/10 ml-8' : 'bg-muted mr-8'}`}>
                       <div className="flex items-center gap-2 mb-1">
-                        <Badge variant="secondary" className="text-[10px]">{c.sender_role}</Badge>
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{c.sender_role}</span>
                         <span className="text-[10px] text-muted-foreground">{c.sent_at && format(new Date(c.sent_at), 'MMM d, h:mm a')}</span>
                       </div>
                       <p>{c.message}</p>
@@ -222,10 +456,10 @@ export default function TenantPortal() {
                   <Input
                     value={messageForm}
                     onChange={e => setMessageForm(e.target.value)}
-                    placeholder="Type a message..."
+                    placeholder="Type a message to your landlord..."
                     onKeyDown={e => e.key === 'Enter' && messageForm && sendMessageMutation.mutate(messageForm)}
                   />
-                  <Button size="icon" onClick={() => messageForm && sendMessageMutation.mutate(messageForm)} disabled={!messageForm}>
+                  <Button size="icon" onClick={() => messageForm && sendMessageMutation.mutate(messageForm)} disabled={!messageForm || sendMessageMutation.isPending}>
                     <Send className="w-4 h-4" />
                   </Button>
                 </div>
