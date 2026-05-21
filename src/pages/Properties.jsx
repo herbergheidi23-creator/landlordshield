@@ -191,6 +191,7 @@ export default function Properties() {
           ))}
         </div>
       )}
+      </div>
 
       <Dialog open={showForm} onOpenChange={setShowForm}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">

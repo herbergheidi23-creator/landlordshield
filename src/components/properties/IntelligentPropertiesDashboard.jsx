@@ -374,5 +374,5 @@ export default function IntelligentPropertiesDashboard({ properties, tenants, ma
         )}
       </div>
     </div>
-  );
+  )
 }
