@@ -31,7 +31,7 @@ const navItems = [
   { label: 'Deposits', icon: DollarSign, path: '/deposits' },
   { label: 'Rent & Strikes', icon: Scale, path: '/rent' },
   { label: 'Violations', icon: FileText, path: '/violations' },
-  { label: 'Legal Notices', icon: Shield, path: '/notices' },
+  { label: 'Notices', icon: Shield, path: '/notices' },
   { label: 'Entry Notices', icon: DoorOpen, path: '/entry-notices' },
   { label: 'Doc Templates', icon: LayoutTemplate, path: '/templates' },
   { label: 'Subscription', icon: CreditCard, path: '/pricing' },
