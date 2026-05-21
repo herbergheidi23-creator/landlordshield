@@ -108,6 +108,7 @@ export default function AppLayout() {
         title={getPageTitle()} 
         showBack={showBack}
         onBack={() => navigate(-1)}
+        onMenuClick={() => navigate('/settings')}
       />
       
       {/* Main Content */}

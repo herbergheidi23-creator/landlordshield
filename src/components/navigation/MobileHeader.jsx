@@ -1,10 +1,10 @@
 import React from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Settings, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export default function MobileHeader({ title, showBack, onBack }) {
+export default function MobileHeader({ title, showBack, onBack, showMenu = false, onMenuClick }) {
   const navigate = useNavigate();
 
   const handleBack = () => {
@@ -43,6 +43,17 @@ export default function MobileHeader({ title, showBack, onBack }) {
         <h1 className="text-base font-semibold truncate flex-1">
           {title}
         </h1>
+      )}
+      {!showBack && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onMenuClick || (() => navigate('/settings'))}
+          className="shrink-0 touch-manipulation"
+          aria-label="Settings"
+        >
+          {showMenu ? <Menu className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
+        </Button>
       )}
     </header>
   );
