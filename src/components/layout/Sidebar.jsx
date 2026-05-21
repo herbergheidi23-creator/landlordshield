@@ -14,7 +14,8 @@ import {
   ChevronRight,
   Scale,
   CreditCard,
-  Settings
+  Settings,
+  LayoutTemplate
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -30,6 +31,7 @@ const navItems = [
   { label: 'Violations', icon: FileText, path: '/violations' },
   { label: 'Legal Notices', icon: Shield, path: '/notices' },
   { label: 'Entry Notices', icon: DoorOpen, path: '/entry-notices' },
+  { label: 'Doc Templates', icon: LayoutTemplate, path: '/templates' },
   { label: 'Subscription', icon: CreditCard, path: '/pricing' },
   { label: 'Settings & Help', icon: Settings, path: '/settings' },
 ];

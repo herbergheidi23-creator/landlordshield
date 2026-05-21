@@ -1,0 +1,41 @@
+{
+  "name": "DocumentTemplate",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Template name"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "lease_addendum",
+        "legal_notice",
+        "entry_notice",
+        "general_correspondence",
+        "other"
+      ],
+      "default": "lease_addendum",
+      "description": "Type of document template"
+    },
+    "body": {
+      "type": "string",
+      "description": "Template body text with {{variable}} placeholders"
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of variable names used in this template"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Internal notes about when/how to use this template"
+    }
+  },
+  "required": [
+    "title",
+    "body"
+  ]
+}
