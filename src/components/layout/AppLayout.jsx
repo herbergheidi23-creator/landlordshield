@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import OnboardingModal from '@/components/onboarding/OnboardingModal';
 import { base44 } from '@/api/base44Client';
-import { LayoutDashboard, Settings, CreditCard, BookOpen } from 'lucide-react';
+import { LayoutDashboard, Settings, CreditCard, BookOpen, Shield, Wrench } from 'lucide-react';
 
 export default function AppLayout() {
   const location = useLocation();
@@ -104,35 +104,50 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-50 bg-card border-b shadow-sm">
+      {/* Top Navigation Bar - ALWAYS VISIBLE */}
+      <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                <LayoutDashboard className="w-4 h-4 text-primary-foreground" />
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-slate-900 flex items-center justify-center shadow-lg">
+                <LayoutDashboard className="w-5 h-5 text-white" />
               </div>
-              <span className="font-bold text-lg">LandlordComply</span>
+              <span className="font-bold text-xl text-slate-900">LandlordComply</span>
             </div>
             
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-2">
               <Link
                 to="/dashboard"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all"
               >
                 <LayoutDashboard className="w-4 h-4" />
                 Dashboard
               </Link>
               <Link
+                to="/maintenance"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all"
+              >
+                <Wrench className="w-4 h-4" />
+                Maintenance
+              </Link>
+              <Link
+                to="/tenant-portal"
+                target="_blank"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all"
+              >
+                <Shield className="w-4 h-4" />
+                Tenant Portal
+              </Link>
+              <Link
                 to="/settings"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all"
               >
                 <Settings className="w-4 h-4" />
                 Settings
               </Link>
               <Link
                 to="/pricing"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all"
               >
                 <CreditCard className="w-4 h-4" />
                 Subscription
@@ -141,7 +156,7 @@ export default function AppLayout() {
                 href="https://docs.landlordcomply.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-all shadow-sm"
               >
                 <BookOpen className="w-4 h-4" />
                 Documentation
@@ -151,9 +166,9 @@ export default function AppLayout() {
             <div className="md:hidden">
               <button
                 onClick={() => navigate('/settings')}
-                className="p-2 rounded-lg hover:bg-muted transition-colors"
+                className="p-2 rounded-lg hover:bg-slate-100 transition-colors"
               >
-                <Settings className="w-5 h-5" />
+                <Settings className="w-6 h-6 text-slate-700" />
               </button>
             </div>
           </div>
