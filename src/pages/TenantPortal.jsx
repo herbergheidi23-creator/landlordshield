@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import {
   Shield, Wrench, Clock, CheckCircle2, Send, Home, FileText,
-  ExternalLink, Paperclip, AlertTriangle, ChevronDown, ChevronUp, MessageSquare
+  ExternalLink, Paperclip, AlertTriangle, ChevronDown, ChevronUp, MessageSquare,
+  DollarSign, CalendarCheck, XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -251,6 +252,7 @@ export default function TenantPortal() {
   const [codeError, setCodeError] = useState(false);
   const [form, setForm] = useState({});
   const [messageForm, setMessageForm] = useState('');
+  const [paymentForm, setPaymentForm] = useState({});
   const queryClient = useQueryClient();
 
   const { data: tenants = [] } = useQuery({ queryKey: ['Tenant'], queryFn: () => base44.entities.Tenant.list(), initialData: [] });
@@ -258,12 +260,14 @@ export default function TenantPortal() {
   const { data: maintenance = [] } = useQuery({ queryKey: ['MaintenanceRequest'], queryFn: () => base44.entities.MaintenanceRequest.list('-created_date'), initialData: [] });
   const { data: entryNotices = [] } = useQuery({ queryKey: ['EntryNotice'], queryFn: () => base44.entities.EntryNotice.list('-created_date'), initialData: [] });
   const { data: communications = [] } = useQuery({ queryKey: ['Communication'], queryFn: () => base44.entities.Communication.list('-created_date'), initialData: [] });
+  const { data: rentPayments = [] } = useQuery({ queryKey: ['RentPayment'], queryFn: () => base44.entities.RentPayment.list('-due_date'), initialData: [] });
 
   const tenant = tenants.find(t => t.id === tenantId);
   const property = tenant ? properties.find(p => p.id === tenant.property_id) : null;
   const myMaintenance = tenant ? maintenance.filter(m => m.tenant_id === tenant.id) : [];
   const myEntryNotices = tenant ? entryNotices.filter(e => e.tenant_id === tenant.id && e.status === 'scheduled') : [];
   const myComms = tenant ? communications.filter(c => c.tenant_id === tenant.id) : [];
+  const myPayments = tenant ? rentPayments.filter(p => p.tenant_id === tenant.id) : [];
 
   const tryVerify = (code) => {
     const found = tenants.find(t => t.portal_access_code === (code || enteredCode));
@@ -296,6 +300,28 @@ export default function TenantPortal() {
       sent_at: new Date().toISOString(),
     }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['Communication'] }); setMessageForm(''); },
+  });
+
+  const logPaymentMutation = useMutation({
+    mutationFn: (data) => {
+      const dueDate = new Date(data.due_date);
+      const paidDate = new Date(data.paid_date);
+      const daysLate = Math.max(0, Math.floor((paidDate - dueDate) / (1000 * 60 * 60 * 24)));
+      const isStrike = daysLate > 10;
+      return base44.entities.RentPayment.create({
+        tenant_id: tenant.id,
+        property_id: tenant.property_id,
+        amount_due: data.amount_due,
+        amount_paid: data.amount_paid,
+        due_date: data.due_date,
+        paid_date: data.paid_date,
+        days_late: daysLate,
+        is_strike: isStrike,
+        status: isStrike ? 'late' : 'paid',
+        notes: data.notes || '',
+      });
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['RentPayment'] }); setPaymentForm({}); },
   });
 
   if (!verified || !tenant) {
@@ -348,8 +374,9 @@ export default function TenantPortal() {
         )}
 
         <Tabs defaultValue="documents">
-          <TabsList className="w-full grid grid-cols-4">
-            <TabsTrigger value="documents" className="gap-1 text-xs"><FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Lease</span> Docs</TabsTrigger>
+          <TabsList className="w-full grid grid-cols-5">
+            <TabsTrigger value="documents" className="gap-1 text-xs"><FileText className="w-3.5 h-3.5" /><span className="hidden sm:inline">Docs</span></TabsTrigger>
+            <TabsTrigger value="payments" className="gap-1 text-xs"><DollarSign className="w-3.5 h-3.5" /><span className="hidden sm:inline">Rent</span></TabsTrigger>
             <TabsTrigger value="request" className="gap-1 text-xs"><Wrench className="w-3.5 h-3.5" />Repair</TabsTrigger>
             <TabsTrigger value="history" className="gap-1 text-xs relative">
               <Clock className="w-3.5 h-3.5" /><span className="hidden sm:inline">History</span>
@@ -365,6 +392,122 @@ export default function TenantPortal() {
           {/* ── Lease Documents ── */}
           <TabsContent value="documents" className="mt-4">
             <LeaseDocuments tenant={tenant} property={property} />
+          </TabsContent>
+
+          {/* ── Rent Payments ── */}
+          <TabsContent value="payments" className="mt-4">
+            <div className="space-y-4">
+              {/* Pending payments from landlord */}
+              {myPayments.filter(p => p.status === 'pending').length > 0 && (
+                <Card className="border-amber-300 bg-amber-50/30">
+                  <CardContent className="p-4">
+                    <p className="text-sm font-semibold text-amber-800 mb-2 flex items-center gap-2">
+                      <Clock className="w-4 h-4" /> Payments Due
+                    </p>
+                    {myPayments.filter(p => p.status === 'pending').map(p => (
+                      <div key={p.id} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
+                        <div>
+                          <p className="font-medium">${p.amount_due?.toLocaleString()} due</p>
+                          <p className="text-xs text-muted-foreground">{format(new Date(p.due_date), 'MMM d, yyyy')}</p>
+                        </div>
+                        <Badge className="bg-amber-100 text-amber-700">Pending</Badge>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Log a payment */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <CalendarCheck className="w-4 h-4" /> Log a Rent Payment
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">Record when you paid your rent. Your landlord will reconcile it on their end.</p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label>Amount Due ($)</Label>
+                      <Input
+                        type="number"
+                        placeholder={tenant?.rent_amount || ''}
+                        value={paymentForm.amount_due || ''}
+                        onChange={e => setPaymentForm({ ...paymentForm, amount_due: parseFloat(e.target.value) || 0 })}
+                      />
+                    </div>
+                    <div>
+                      <Label>Amount Paid ($)</Label>
+                      <Input
+                        type="number"
+                        value={paymentForm.amount_paid || ''}
+                        onChange={e => setPaymentForm({ ...paymentForm, amount_paid: parseFloat(e.target.value) || 0 })}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label>Rent Due Date</Label>
+                      <Input type="date" value={paymentForm.due_date || ''} onChange={e => setPaymentForm({ ...paymentForm, due_date: e.target.value })} />
+                    </div>
+                    <div>
+                      <Label>Date Paid</Label>
+                      <Input type="date" value={paymentForm.paid_date || ''} onChange={e => setPaymentForm({ ...paymentForm, paid_date: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <Label>Notes (optional)</Label>
+                    <Input placeholder="e.g. paid via check #1042" value={paymentForm.notes || ''} onChange={e => setPaymentForm({ ...paymentForm, notes: e.target.value })} />
+                  </div>
+
+                  {logPaymentMutation.isSuccess && (
+                    <div className="flex items-center gap-2 p-3 bg-emerald-50 rounded-lg">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <p className="text-sm text-emerald-700">Payment logged successfully!</p>
+                    </div>
+                  )}
+
+                  <Button
+                    className="w-full"
+                    onClick={() => logPaymentMutation.mutate(paymentForm)}
+                    disabled={!paymentForm.amount_due || !paymentForm.amount_paid || !paymentForm.due_date || !paymentForm.paid_date || logPaymentMutation.isPending}
+                  >
+                    {logPaymentMutation.isPending ? 'Logging...' : 'Log Payment'}
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Payment history */}
+              {myPayments.filter(p => p.status !== 'pending').length > 0 && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">Payment History</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {myPayments.filter(p => p.status !== 'pending').map(p => (
+                      <div key={p.id} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
+                        <div>
+                          <p className="font-medium">${p.amount_paid?.toLocaleString()} paid</p>
+                          <p className="text-xs text-muted-foreground">
+                            Due {format(new Date(p.due_date), 'MMM d, yyyy')}
+                            {p.paid_date && ` · Paid ${format(new Date(p.paid_date), 'MMM d, yyyy')}`}
+                          </p>
+                          {p.notes && <p className="text-xs text-muted-foreground italic">{p.notes}</p>}
+                        </div>
+                        <div className="flex flex-col items-end gap-1">
+                          <Badge className={
+                            p.status === 'paid' ? 'bg-emerald-100 text-emerald-700' :
+                            p.status === 'late' ? 'bg-red-100 text-red-700' :
+                            'bg-gray-100 text-gray-600'
+                          }>{p.status}</Badge>
+                          {p.is_strike && <Badge className="bg-red-100 text-red-600 gap-1 text-[10px]"><XCircle className="w-2.5 h-2.5" /> Strike</Badge>}
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           </TabsContent>
 
           {/* ── Submit Repair ── */}

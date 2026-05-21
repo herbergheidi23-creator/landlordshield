@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Scale, Plus, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import { Scale, Plus, AlertTriangle, CheckCircle2, XCircle, DollarSign, RefreshCw, Clock, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PageHeader from '@/components/shared/PageHeader';
 import { format, differenceInDays } from 'date-fns';
 
@@ -63,6 +64,9 @@ export default function RentStrikes() {
   // Tenants with 3+ strikes
   const tenantsAt3Strikes = tenants.filter(t => t.status === 'active' && getStrikesForTenant(t.id) >= 3);
 
+  const [processingAuto, setProcessingAuto] = useState(false);
+  const [filterTenant, setFilterTenant] = useState('all');
+
   const markAsPaid = (payment) => {
     const paidDate = new Date().toISOString().split('T')[0];
     const daysLate = differenceInDays(new Date(paidDate), new Date(payment.due_date));
@@ -78,15 +82,81 @@ export default function RentStrikes() {
     });
   };
 
+  const reconcilePayment = (payment, confirmed) => {
+    updateMutation.mutate({
+      id: payment.id,
+      data: { status: confirmed ? 'paid' : 'unpaid', reconciled: true },
+    });
+  };
+
+  const runAutoProcess = async () => {
+    setProcessingAuto(true);
+    await base44.functions.invoke('processRentPayments', {});
+    await queryClient.invalidateQueries({ queryKey: ['RentPayment'] });
+    setProcessingAuto(false);
+  };
+
+  // Ledger summary stats
+  const activePending = payments.filter(p => p.status === 'pending');
+  const activeLate = payments.filter(p => p.status === 'late');
+  const paidThisMonth = payments.filter(p => {
+    if (p.status !== 'paid') return false;
+    const d = new Date(p.paid_date || p.due_date);
+    const now = new Date();
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+  const totalCollectedThisMonth = paidThisMonth.reduce((sum, p) => sum + (p.amount_paid || 0), 0);
+
+  // Tenant-submitted payments awaiting reconciliation (paid by tenant, not yet confirmed by landlord)
+  const awaitingReconciliation = payments.filter(p => p.status === 'paid' && !p.reconciled && p.amount_paid > 0);
+
+  const filteredPayments = filterTenant === 'all' ? payments : payments.filter(p => p.tenant_id === filterTenant);
+
   if (isLoading) {
     return <div className="space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-64" /></div>;
   }
 
   return (
     <div>
-      <PageHeader title="Rent & Strike Tracker" description="HB24-1098 — Track late payments and 3-strike non-renewal eligibility">
+      <PageHeader title="Rent Ledger & Strike Tracker" description="HB24-1098 — Digital rent ledger, reconciliation, and 3-strike tracking">
+        <Button variant="outline" onClick={runAutoProcess} disabled={processingAuto} className="gap-2">
+          <RefreshCw className={`w-4 h-4 ${processingAuto ? 'animate-spin' : ''}`} />
+          {processingAuto ? 'Processing...' : 'Auto-Process'}
+        </Button>
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> Log Payment</Button>
       </PageHeader>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Collected This Month</p>
+            <p className="text-xl font-bold text-emerald-600">${totalCollectedThisMonth.toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">{paidThisMonth.length} payments</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Pending Payments</p>
+            <p className="text-xl font-bold text-amber-600">{activePending.length}</p>
+            <p className="text-xs text-muted-foreground">${activePending.reduce((s, p) => s + (p.amount_due || 0), 0).toLocaleString()} due</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Late / Strikes</p>
+            <p className="text-xl font-bold text-red-600">{activeLate.length}</p>
+            <p className="text-xs text-muted-foreground">10+ days overdue</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Awaiting Reconciliation</p>
+            <p className="text-xl font-bold text-blue-600">{awaitingReconciliation.length}</p>
+            <p className="text-xs text-muted-foreground">Tenant-reported</p>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* 3-Strike Alerts */}
       {tenantsAt3Strikes.length > 0 && (
@@ -112,66 +182,175 @@ export default function RentStrikes() {
         </Card>
       )}
 
-      {/* Payments Table */}
-      <Card>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tenant</TableHead>
-                <TableHead>Property</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Paid Date</TableHead>
-                <TableHead>Days Late</TableHead>
-                <TableHead>Strike</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {payments.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                    No rent payments logged yet.
-                  </TableCell>
-                </TableRow>
-              ) : payments.map(p => (
-                <TableRow key={p.id} className={p.is_strike ? 'bg-red-50/30' : ''}>
-                  <TableCell className="text-sm font-medium">{tenantName(p.tenant_id)}</TableCell>
-                  <TableCell className="text-sm">{propName(p.property_id)}</TableCell>
-                  <TableCell className="text-sm">{format(new Date(p.due_date), 'MMM d, yyyy')}</TableCell>
-                  <TableCell className="text-sm font-medium">${p.amount_due}</TableCell>
-                  <TableCell className="text-sm">{p.paid_date ? format(new Date(p.paid_date), 'MMM d, yyyy') : '—'}</TableCell>
-                  <TableCell className="text-sm">
-                    {p.days_late > 0 ? <span className={p.days_late > 10 ? 'text-red-600 font-semibold' : 'text-amber-600'}>{p.days_late} days</span> : '—'}
-                  </TableCell>
-                  <TableCell>
-                    {p.is_strike ? (
-                      <Badge className="bg-red-100 text-red-700 gap-1"><XCircle className="w-3 h-3" /> Strike</Badge>
-                    ) : p.status === 'paid' ? (
-                      <Badge className="bg-emerald-100 text-emerald-700"><CheckCircle2 className="w-3 h-3" /></Badge>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={
-                      p.status === 'paid' ? 'bg-emerald-100 text-emerald-700' :
-                      p.status === 'late' ? 'bg-red-100 text-red-700' :
-                      p.status === 'pending' ? 'bg-amber-100 text-amber-700' :
-                      'bg-gray-100 text-gray-600'
-                    }>{p.status}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    {p.status === 'pending' && (
-                      <Button size="sm" variant="outline" onClick={() => markAsPaid(p)}>Mark Paid</Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+      <Tabs defaultValue="ledger">
+        <div className="flex items-center justify-between mb-3">
+          <TabsList>
+            <TabsTrigger value="ledger" className="gap-2"><DollarSign className="w-3.5 h-3.5" /> Full Ledger</TabsTrigger>
+            <TabsTrigger value="reconcile" className="gap-2 relative">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Reconcile
+              {awaitingReconciliation.length > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-blue-600 text-white rounded-full">{awaitingReconciliation.length}</span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="pending" className="gap-2"><Clock className="w-3.5 h-3.5" /> Pending / Late</TabsTrigger>
+          </TabsList>
+          <Select value={filterTenant} onValueChange={setFilterTenant}>
+            <SelectTrigger className="w-44 h-8 text-xs">
+              <Filter className="w-3 h-3 mr-1" />
+              <SelectValue placeholder="All tenants" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Tenants</SelectItem>
+              {tenants.map(t => <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
-      </Card>
+
+        {/* Full Ledger */}
+        <TabsContent value="ledger">
+          <Card>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tenant</TableHead>
+                    <TableHead>Property</TableHead>
+                    <TableHead>Due Date</TableHead>
+                    <TableHead>Amount Due</TableHead>
+                    <TableHead>Paid</TableHead>
+                    <TableHead>Paid Date</TableHead>
+                    <TableHead>Days Late</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredPayments.length === 0 ? (
+                    <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No rent payments logged yet.</TableCell></TableRow>
+                  ) : filteredPayments.map(p => (
+                    <TableRow key={p.id} className={p.is_strike ? 'bg-red-50/30' : ''}>
+                      <TableCell className="text-sm font-medium">{tenantName(p.tenant_id)}</TableCell>
+                      <TableCell className="text-sm">{propName(p.property_id)}</TableCell>
+                      <TableCell className="text-sm">{format(new Date(p.due_date), 'MMM d, yyyy')}</TableCell>
+                      <TableCell className="text-sm font-medium">${p.amount_due?.toLocaleString()}</TableCell>
+                      <TableCell className="text-sm">{p.amount_paid ? `$${p.amount_paid.toLocaleString()}` : '—'}</TableCell>
+                      <TableCell className="text-sm">{p.paid_date ? format(new Date(p.paid_date), 'MMM d, yyyy') : '—'}</TableCell>
+                      <TableCell className="text-sm">
+                        {p.days_late > 0 ? <span className={p.days_late > 10 ? 'text-red-600 font-semibold' : 'text-amber-600'}>{p.days_late}d</span> : '—'}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-0.5">
+                          <Badge className={
+                            p.status === 'paid' ? 'bg-emerald-100 text-emerald-700' :
+                            p.status === 'late' ? 'bg-red-100 text-red-700' :
+                            p.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                            'bg-gray-100 text-gray-600'
+                          }>{p.status}</Badge>
+                          {p.is_strike && <Badge className="bg-red-100 text-red-600 gap-0.5 text-[10px]"><XCircle className="w-2.5 h-2.5" /> Strike</Badge>}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {p.status === 'pending' && (
+                          <Button size="sm" variant="outline" onClick={() => markAsPaid(p)}>Mark Paid</Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* Reconciliation Queue */}
+        <TabsContent value="reconcile">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Tenant-Reported Payments</CardTitle>
+              <p className="text-sm text-muted-foreground">These payments were logged by tenants via the portal. Confirm or flag each one.</p>
+            </CardHeader>
+            <CardContent>
+              {awaitingReconciliation.length === 0 ? (
+                <div className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center gap-2">
+                  <CheckCircle2 className="w-8 h-8 opacity-20" />
+                  All tenant payments have been reconciled.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {awaitingReconciliation.map(p => (
+                    <div key={p.id} className="flex items-center justify-between p-4 rounded-lg border bg-blue-50/30">
+                      <div>
+                        <p className="font-semibold text-sm">{tenantName(p.tenant_id)}</p>
+                        <p className="text-xs text-muted-foreground">{propName(p.property_id)}</p>
+                        <p className="text-sm mt-0.5">
+                          ${p.amount_paid?.toLocaleString()} paid on{' '}
+                          {p.paid_date && format(new Date(p.paid_date), 'MMM d, yyyy')}
+                          {' '}(due {p.due_date && format(new Date(p.due_date), 'MMM d, yyyy')})
+                        </p>
+                        {p.notes && <p className="text-xs text-muted-foreground italic mt-0.5">{p.notes}</p>}
+                        {p.days_late > 0 && <p className="text-xs text-amber-600 mt-0.5">{p.days_late} days late</p>}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => reconcilePayment(p, false)}>
+                          <XCircle className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => reconcilePayment(p, true)}>
+                          <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Confirm
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Pending / Late */}
+        <TabsContent value="pending">
+          <Card>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tenant</TableHead>
+                    <TableHead>Property</TableHead>
+                    <TableHead>Due Date</TableHead>
+                    <TableHead>Amount Due</TableHead>
+                    <TableHead>Days Overdue</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredPayments.filter(p => p.status === 'pending' || p.status === 'late').length === 0 ? (
+                    <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No pending or late payments.</TableCell></TableRow>
+                  ) : filteredPayments.filter(p => p.status === 'pending' || p.status === 'late').map(p => {
+                    const overdueDays = p.due_date ? Math.max(0, differenceInDays(new Date(), new Date(p.due_date))) : 0;
+                    return (
+                      <TableRow key={p.id} className={p.status === 'late' ? 'bg-red-50/30' : ''}>
+                        <TableCell className="text-sm font-medium">{tenantName(p.tenant_id)}</TableCell>
+                        <TableCell className="text-sm">{propName(p.property_id)}</TableCell>
+                        <TableCell className="text-sm">{format(new Date(p.due_date), 'MMM d, yyyy')}</TableCell>
+                        <TableCell className="text-sm font-medium">${p.amount_due?.toLocaleString()}</TableCell>
+                        <TableCell className="text-sm">
+                          {overdueDays > 0 ? <span className={overdueDays > 10 ? 'text-red-600 font-bold' : 'text-amber-600'}>{overdueDays}d</span> : 'Not yet due'}
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={p.status === 'late' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>{p.status}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button size="sm" variant="outline" onClick={() => markAsPaid(p)}>Mark Paid</Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Log Payment Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>

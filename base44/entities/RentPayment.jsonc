@@ -41,6 +41,11 @@
       ],
       "default": "pending"
     },
+    "reconciled": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once landlord has confirmed the tenant-reported payment"
+    },
     "notes": {
       "type": "string"
     }
