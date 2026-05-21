@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
-import { Building2, Users, Wrench, AlertTriangle, Clock, DollarSign, FileText, MapPin } from 'lucide-react';
+import { Building2, Users, Wrench, AlertTriangle, Clock, DollarSign, FileText, MapPin, Mail, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -34,8 +34,24 @@ export default function Dashboard() {
   const { data: notices, isLoading: loadingNotices } = useEntityCount('Notice');
   const { data: violations } = useEntityCount('LeaseViolation');
   const { data: entryNotices } = useEntityCount('EntryNotice');
+  const { data: rentPayments } = useEntityCount('RentPayment');
+  const { data: notificationLogs } = useQuery({
+    queryKey: ['NotificationLog'],
+    queryFn: () => base44.entities.NotificationLog.list(),
+    initialData: [],
+  });
 
   const isLoading = loadingProps || loadingTenants || loadingMaint || loadingDeposits || loadingNotices;
+
+  // Automated payment monitoring stats
+  const latePayments = rentPayments.filter(p => p.status === 'late');
+  const noticesSent = notificationLogs.filter(n => n.notice_type === 'late_rent_notice' && n.status === 'sent');
+  const pendingPayments = rentPayments.filter(p => p.status === 'pending');
+  const paymentsOverdue = pendingPayments.filter(p => {
+    const dueDate = new Date(p.due_date);
+    const today = new Date();
+    return dueDate < today && Math.floor((today - dueDate) / (1000 * 60 * 60 * 24)) > 10;
+  });
 
   const activeTenants = tenants.filter(t => t.status === 'active');
   const openMaintenance = maintenance.filter(m => !['completed', 'resolved'].includes(m.status));
@@ -162,6 +178,51 @@ export default function Dashboard() {
           </Card>
         </div>
       </div>
+
+      {/* Automated Late Rent Notices */}
+      <Card className="border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 to-white shadow-lg">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2 text-emerald-900">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            Automated Late Rent Notices
+          </CardTitle>
+          <p className="text-xs text-emerald-700">Daily monitoring at 3:00 PM · PDF notices with email delivery</p>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="p-3 bg-white rounded-lg border border-emerald-100">
+              <div className="flex items-center gap-2 mb-1">
+                <AlertTriangle className="w-4 h-4 text-red-600" />
+                <p className="text-xs font-medium text-emerald-800">Late Payments</p>
+              </div>
+              <p className="text-2xl font-bold text-red-600">{latePayments.length}</p>
+              <p className="text-[10px] text-emerald-600 mt-1">{paymentsOverdue.length} ready for notice</p>
+            </div>
+            <div className="p-3 bg-white rounded-lg border border-emerald-100">
+              <div className="flex items-center gap-2 mb-1">
+                <Mail className="w-4 h-4 text-emerald-600" />
+                <p className="text-xs font-medium text-emerald-800">Notices Sent</p>
+              </div>
+              <p className="text-2xl font-bold text-emerald-600">{noticesSent.length}</p>
+              <p className="text-[10px] text-emerald-600 mt-1">with PDF attachment</p>
+            </div>
+            <div className="p-3 bg-white rounded-lg border border-emerald-100">
+              <div className="flex items-center gap-2 mb-1">
+                <Clock className="w-4 h-4 text-amber-600" />
+                <p className="text-xs font-medium text-emerald-800">Next Run</p>
+              </div>
+              <p className="text-lg font-bold text-amber-600">Today 3PM</p>
+              <p className="text-[10px] text-emerald-600 mt-1">America/Denver</p>
+            </div>
+          </div>
+          <div className="mt-3 p-2.5 bg-emerald-100 rounded-lg border border-emerald-200">
+            <p className="text-xs text-emerald-800">
+              <strong>How it works:</strong> Every day at 3 PM, the system checks for rent payments that are 10+ days late. 
+              Tenants automatically receive an email with an official Late Rent Notice PDF attached.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
