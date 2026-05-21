@@ -92,34 +92,22 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "_linked_by": {
-            "entity": "Property",
-            "field": "id",
-            "filter_field": "created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "_linked_by": {
+        "entity": "Property",
+        "field": "data.id",
+        "filter_field": "created_by",
+        "filter_value": "{{user.email}}"
+      }
     },
     "read": {
       "$or": [
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
-        },
-        {
-          "data.email": "{{user.email}}"
         },
         {
           "user_condition": {
@@ -133,13 +121,10 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
-        },
-        {
-          "data.email": "{{user.email}}"
         },
         {
           "user_condition": {
@@ -153,7 +138,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
