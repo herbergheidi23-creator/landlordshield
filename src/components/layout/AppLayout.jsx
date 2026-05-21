@@ -111,9 +111,9 @@ export default function AppLayout() {
       />
       
       {/* Main Content */}
-      <main className="flex-1 safe-area-bottom overscroll-none" style={{ overscrollBehavior: 'none' }}>
-        <div className="h-full overflow-y-auto pb-[calc(56px + env(safe-area-inset-bottom))]">
-          <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto animate-page-transition">
+      <main className="flex-1 overflow-auto safe-area-bottom" style={{ overscrollBehavior: 'none' }}>
+        <div className="pb-[calc(56px + env(safe-area-inset-bottom))]">
+          <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto animate-page-transition min-h-full">
             <Outlet />
           </div>
         </div>
