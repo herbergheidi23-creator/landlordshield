@@ -35,53 +35,20 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "_linked_by": {
-            "entity": "SecurityDeposit",
-            "field": "data.id",
-            "filter_field": "created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "_linked_by": {
-            "entity": "SecurityDeposit",
-            "field": "data.id",
-            "filter_field": "_linked_by.Property.created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "_linked_by": {
+        "entity": "Property",
+        "field": "data.id",
+        "filter_field": "created_by",
+        "filter_value": "{{user.email}}"
+      }
     },
     "read": {
       "$or": [
         {
           "_linked_by": {
-            "entity": "SecurityDeposit",
+            "entity": "Property",
             "field": "data.id",
             "filter_field": "created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "_linked_by": {
-            "entity": "SecurityDeposit",
-            "field": "data.id",
-            "filter_field": "_linked_by.Property.created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "_linked_by": {
-            "entity": "SecurityDeposit",
-            "field": "data.id",
-            "filter_field": "_linked_by.Tenant.data.email",
             "filter_value": "{{user.email}}"
           }
         },
@@ -96,17 +63,9 @@
       "$or": [
         {
           "_linked_by": {
-            "entity": "SecurityDeposit",
+            "entity": "Property",
             "field": "data.id",
             "filter_field": "created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "_linked_by": {
-            "entity": "SecurityDeposit",
-            "field": "data.id",
-            "filter_field": "_linked_by.Property.created_by",
             "filter_value": "{{user.email}}"
           }
         },
@@ -117,30 +76,6 @@
         }
       ]
     },
-    "delete": {
-      "$or": [
-        {
-          "_linked_by": {
-            "entity": "SecurityDeposit",
-            "field": "data.id",
-            "filter_field": "created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "_linked_by": {
-            "entity": "SecurityDeposit",
-            "field": "data.id",
-            "filter_field": "_linked_by.Property.created_by",
-            "filter_value": "{{user.email}}"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    }
+    "delete": null
   }
 }
