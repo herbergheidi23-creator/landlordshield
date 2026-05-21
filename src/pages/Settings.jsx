@@ -4,13 +4,16 @@ import PageHeader from '@/components/shared/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   BookOpen, AlertTriangle, Mail, LogOut, ChevronDown, ChevronUp,
   Building2, Users, Wrench, Camera, DollarSign, FileText, DoorOpen,
-  Scale, Shield, CheckCircle2, CreditCard
+  Scale, Shield, CheckCircle2, CreditCard, MapPin, Save
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { US_STATES, getStateLaws } from '@/lib/stateLaws';
+import { base44 } from '@/api/base44Client';
 
 const tutorialSteps = [
   {
@@ -103,7 +106,22 @@ function TutorialStep({ step, index }) {
 }
 
 export default function Settings() {
-  const { user, logout } = useAuth();
+  const { user, logout, checkUserAuth } = useAuth();
+  const [selectedState, setSelectedState] = useState(user?.landlord_state || '');
+  const [savingState, setSavingState] = useState(false);
+  const [stateSaved, setStateSaved] = useState(false);
+
+  const handleSaveState = async () => {
+    if (!selectedState) return;
+    setSavingState(true);
+    await base44.auth.updateMe({ landlord_state: selectedState, onboarding_complete: true });
+    await checkUserAuth();
+    setSavingState(false);
+    setStateSaved(true);
+    setTimeout(() => setStateSaved(false), 2000);
+  };
+
+  const laws = selectedState ? getStateLaws(selectedState) : null;
 
   return (
     <div className="space-y-8 max-w-3xl">
@@ -140,6 +158,64 @@ export default function Settings() {
               <LogOut className="w-3.5 h-3.5" /> Sign Out
             </Button>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* State / Jurisdiction */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-accent" />
+            State & Jurisdiction
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Select the state where your rental properties are located. The app will apply that state's deadlines, notice periods, and required procedures.
+          </p>
+          <div className="flex items-center gap-3">
+            <Select value={selectedState} onValueChange={(v) => { setSelectedState(v); setStateSaved(false); }}>
+              <SelectTrigger className="max-w-xs">
+                <SelectValue placeholder="Select your state…" />
+              </SelectTrigger>
+              <SelectContent className="max-h-64">
+                {US_STATES.map(s => (
+                  <SelectItem key={s.code} value={s.code}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button size="sm" onClick={handleSaveState} disabled={!selectedState || savingState} className="gap-1.5">
+              {stateSaved ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500" /> : <Save className="w-3.5 h-3.5" />}
+              {stateSaved ? 'Saved!' : savingState ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+
+          {laws && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="p-3 rounded-lg bg-muted/50 text-xs space-y-1">
+                <p className="font-semibold text-foreground">Security Deposit Return</p>
+                <p className="text-muted-foreground">{laws.securityDepositReturnDays} days after move-out</p>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/50 text-xs space-y-1">
+                <p className="font-semibold text-foreground">Entry Notice Required</p>
+                <p className="text-muted-foreground">
+                  {laws.entryNoticeHours === 0 ? 'No statute (use best practice)' : `${laws.entryNoticeHours} hours advance notice`}
+                </p>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/50 text-xs space-y-1">
+                <p className="font-semibold text-foreground">Emergency Maintenance</p>
+                <p className="text-muted-foreground">{laws.emergencyMaintenanceHours} hours to respond</p>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/50 text-xs space-y-1">
+                <p className="font-semibold text-foreground">No-Fault Notice Period</p>
+                <p className="text-muted-foreground">{laws.noFaultNoticeDays} days notice to vacate</p>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/50 text-xs space-y-1 sm:col-span-2">
+                <p className="font-semibold text-foreground">Key Law Notes</p>
+                <p className="text-muted-foreground">{laws.notes}</p>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

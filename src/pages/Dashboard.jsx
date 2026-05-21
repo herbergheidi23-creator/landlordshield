@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
-import { Building2, Users, Wrench, AlertTriangle, Clock, DollarSign, FileText } from 'lucide-react';
+import { Building2, Users, Wrench, AlertTriangle, Clock, DollarSign, FileText, MapPin } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,6 +10,7 @@ import ComplianceScore from '@/components/dashboard/ComplianceScore';
 import CountdownCard from '@/components/dashboard/CountdownCard';
 import StatCard from '@/components/dashboard/StatCard';
 import PageHeader from '@/components/shared/PageHeader';
+import { useUserState } from '@/hooks/useUserState';
 
 function useEntityCount(entity) {
   return useQuery({
@@ -20,6 +21,7 @@ function useEntityCount(entity) {
 }
 
 export default function Dashboard() {
+  const { stateCode, laws, isSet } = useUserState();
   const { data: properties, isLoading: loadingProps } = useEntityCount('Property');
   const { data: tenants, isLoading: loadingTenants } = useEntityCount('Tenant');
   const { data: maintenance, isLoading: loadingMaint } = useEntityCount('MaintenanceRequest');
@@ -80,7 +82,14 @@ export default function Dashboard() {
       <PageHeader
         title="Compliance Dashboard"
         description="Landlord compliance status at a glance"
-      />
+      >
+        <Link to="/settings">
+          <Badge variant="outline" className="flex items-center gap-1.5 cursor-pointer hover:bg-muted transition-colors text-xs">
+            <MapPin className="w-3 h-3" />
+            {isSet ? `${laws.name} laws active` : 'Set your state →'}
+          </Badge>
+        </Link>
+      </PageHeader>
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

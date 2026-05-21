@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/lib/AuthContext';
+import OnboardingModal from '@/components/onboarding/OnboardingModal';
 
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const { user, checkUserAuth } = useAuth();
 
   return (
     <div className="min-h-screen bg-background">
@@ -17,6 +20,7 @@ export default function AppLayout() {
           <Outlet />
         </div>
       </main>
+      <OnboardingModal user={user} onComplete={checkUserAuth} />
     </div>
   );
 }

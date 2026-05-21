@@ -1,0 +1,23 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user"
+      ],
+      "default": "user"
+    },
+    "landlord_state": {
+      "type": "string",
+      "description": "Two-letter state code where the landlord operates (e.g. CO, CA, TX)"
+    },
+    "onboarding_complete": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once the user has completed the initial onboarding flow"
+    }
+  }
+}
