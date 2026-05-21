@@ -110,6 +110,9 @@
           }
         },
         {
+          "data.email": "{{user.email}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -125,6 +128,9 @@
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
+        },
+        {
+          "data.email": "{{user.email}}"
         },
         {
           "user_condition": {
