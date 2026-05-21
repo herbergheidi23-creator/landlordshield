@@ -74,11 +74,14 @@ export default function Pricing() {
     setLoading(planId);
     try {
       const res = await base44.functions.invoke('create-checkout', { plan: planId });
-      if (res.data?.redirectUrl) {
+      if (res.data?.error) {
+        alert('Error: ' + res.data.error);
+      } else if (res.data?.redirectUrl) {
         window.location.href = res.data.redirectUrl;
       }
     } catch (err) {
       console.error(err);
+      alert('Failed to start checkout. Please try again or contact support.');
     } finally {
       setLoading(null);
     }

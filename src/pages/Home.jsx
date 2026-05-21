@@ -153,11 +153,11 @@ export default function Home() {
               compliant with your state's landlord-tenant laws.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" asChild className="text-base px-8">
-                <Link to="/pricing">Start Free Trial <ArrowRight className="w-4 h-4 ml-2" /></Link>
+              <Button size="lg" onClick={() => window.location.href = '/pricing'} className="text-base px-8">
+                Start Free Trial <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
-              <Button size="lg" variant="outline" asChild className="text-base px-8">
-                <Link to="/pricing">View Pricing</Link>
+              <Button size="lg" variant="outline" onClick={() => window.location.href = '/pricing'} className="text-base px-8">
+                View Pricing
               </Button>
             </div>
           </div>
