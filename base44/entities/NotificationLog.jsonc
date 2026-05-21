@@ -1,0 +1,50 @@
+{
+  "name": "NotificationLog",
+  "type": "object",
+  "properties": {
+    "notice_type": {
+      "type": "string",
+      "enum": [
+        "legal_notice",
+        "entry_notice"
+      ],
+      "description": "Which type of notice was emailed"
+    },
+    "notice_id": {
+      "type": "string",
+      "description": "ID of the LegalNotice or EntryNotice record"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "tenant_email": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "failed",
+        "no_email"
+      ],
+      "default": "sent"
+    },
+    "error": {
+      "type": "string",
+      "description": "Error message if delivery failed"
+    },
+    "sent_at": {
+      "type": "string",
+      "description": "ISO timestamp when email was sent"
+    }
+  },
+  "required": [
+    "notice_type",
+    "notice_id",
+    "tenant_id",
+    "status"
+  ]
+}

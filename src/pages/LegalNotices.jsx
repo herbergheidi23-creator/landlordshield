@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Shield, Plus, FileText, Send, Clock } from 'lucide-react';
+import { Shield, Plus, FileText, Send, Clock, Mail, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import PageHeader from '@/components/shared/PageHeader';
 import LegalNoticePDF from '@/components/legal/LegalNoticePDF';
 import { format, addDays } from 'date-fns';
+import { toast } from 'sonner';
 
 const NOTICE_TYPES = {
   '10_day_demand': { label: '10-Day Demand for Compliance or Possession', days: 10, description: 'For standard lease violations or unpaid rent' },
@@ -31,6 +32,7 @@ export default function LegalNotices() {
   const [form, setForm] = useState({});
   const [generating, setGenerating] = useState(false);
   const [generatedText, setGeneratedText] = useState('');
+  const [emailingId, setEmailingId] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: notices = [], isLoading } = useQuery({
@@ -38,6 +40,7 @@ export default function LegalNotices() {
   });
   const { data: tenants = [] } = useQuery({ queryKey: ['Tenant'], queryFn: () => base44.entities.Tenant.list(), initialData: [] });
   const { data: properties = [] } = useQuery({ queryKey: ['Property'], queryFn: () => base44.entities.Property.list(), initialData: [] });
+  const { data: emailLogs = [] } = useQuery({ queryKey: ['NotificationLog', 'legal'], queryFn: () => base44.entities.NotificationLog.filter({ notice_type: 'legal_notice' }), initialData: [] });
 
   const createMutation = useMutation({
     mutationFn: (data) => {
@@ -60,6 +63,35 @@ export default function LegalNotices() {
   const tenantName = (id) => { const t = tenants.find(t => t.id === id); return t ? `${t.first_name} ${t.last_name}` : 'Unknown'; };
   const propName = (id) => properties.find(p => p.id === id)?.name || 'Unknown';
   const tenant = (id) => tenants.find(t => t.id === id);
+  const noticeLog = (noticeId) => emailLogs.filter(l => l.notice_id === noticeId);
+
+  const handleEmailNotice = async (n) => {
+    setEmailingId(n.id);
+    const t = tenant(n.tenant_id);
+    const p = properties.find(pr => pr.id === n.property_id);
+    const config = NOTICE_TYPES[n.notice_type];
+    const subject = `Important Notice: ${config?.label || n.notice_type} — ${p?.address || 'Your Unit'}`;
+    const body = `Dear ${t?.first_name || 'Tenant'},\n\nPlease be advised that you have been issued a formal ${config?.label || n.notice_type}.\n\nProperty: ${p?.address || 'N/A'}, ${p?.city || ''} ${p?.zip || ''}\n${t?.unit_number ? `Unit: ${t.unit_number}\n` : ''}Deadline: ${n.deadline_date ? format(new Date(n.deadline_date), 'MMMM d, yyyy') : 'N/A'}\nReason: ${n.reason || 'N/A'}\n\nThis notice requires your attention. Please contact your landlord promptly.\n\nThis is an automated notification sent on behalf of your landlord.`;
+
+    const res = await base44.functions.invoke('sendNoticeEmail', {
+      notice_type: 'legal_notice',
+      notice_id: n.id,
+      tenant_id: n.tenant_id,
+      subject,
+      body,
+    });
+
+    setEmailingId(null);
+    queryClient.invalidateQueries({ queryKey: ['NotificationLog', 'legal'] });
+
+    if (res.data?.success) {
+      toast.success(`Notice emailed to ${res.data.sent_to}`);
+    } else if (res.data?.reason === 'no_email') {
+      toast.error('Tenant has no email address on file.');
+    } else {
+      toast.error('Failed to send email. Please try again.');
+    }
+  };
 
   const generateNotice = async () => {
     setGenerating(true);
@@ -143,13 +175,27 @@ Requirements:
                         {n.served_at && <span>Served: {format(new Date(n.served_at), 'MMM d, yyyy')} ({n.served_method?.replace(/_/g, ' ')})</span>}
                       </div>
                       {n.reason && <p className="text-xs text-muted-foreground mt-1">{n.reason}</p>}
+                      {noticeLog(n.id).length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {noticeLog(n.id).map(log => (
+                            <span key={log.id} className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full ${log.status === 'sent' ? 'bg-emerald-50 text-emerald-700' : log.status === 'no_email' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}`}>
+                              {log.status === 'sent' ? <CheckCircle2 className="w-2.5 h-2.5" /> : <AlertCircle className="w-2.5 h-2.5" />}
+                              {log.status === 'sent' ? `Emailed ${log.tenant_email}` : log.status === 'no_email' ? 'No email on file' : 'Email failed'} · {log.sent_at && format(new Date(log.sent_at), 'MMM d, h:mm a')}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <div className="flex gap-2 flex-wrap">
+                    <div className="flex gap-2 flex-wrap items-start">
                       <LegalNoticePDF
                         notice={n}
                         tenant={tenant(n.tenant_id)}
                         property={properties.find(p => p.id === n.property_id)}
                       />
+                      <Button size="sm" variant="outline" className="gap-1" onClick={() => handleEmailNotice(n)} disabled={emailingId === n.id}>
+                        {emailingId === n.id ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                        Email Tenant
+                      </Button>
                       {n.status === 'generated' && (
                         <Button size="sm" variant="outline" className="gap-1" onClick={() => setShowPreview(n)}>
                           <Send className="w-3.5 h-3.5" /> Mark Served
