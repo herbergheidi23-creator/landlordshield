@@ -151,7 +151,14 @@ export default function Properties() {
                   <span className="truncate">{p.address}, {p.city} {p.zip}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">{tenantCount(p.id)} active tenant{tenantCount(p.id) !== 1 ? 's' : ''}</span>
+                  <div className="flex items-center gap-2">
+                    <Badge className={`text-[10px] ${p.occupancy_status === 'rented' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`} variant="outline">
+                      {p.occupancy_status === 'rented' ? 'Rented' : 'Vacant'}
+                    </Badge>
+                    {p.occupancy_status === 'rented' && p.renter_name && (
+                      <span className="text-muted-foreground truncate max-w-[100px]">{p.renter_name}</span>
+                    )}
+                  </div>
                   {p.is_owner_five_or_fewer && (
                     <Badge variant="outline" className="text-[10px]">≤5 homes</Badge>
                   )}
@@ -210,6 +217,68 @@ export default function Properties() {
               />
               <Label className="text-sm">I own 5 or fewer single-family homes (enables 5-Day Demand notices)</Label>
             </div>
+
+            {/* Occupancy */}
+            <div>
+              <Label>Occupancy Status</Label>
+              <Select value={form.occupancy_status || 'vacant'} onValueChange={v => setForm({ ...form, occupancy_status: v })}>
+                <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="vacant">Vacant</SelectItem>
+                  <SelectItem value="rented">Rented</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Renter & Lease info — only show when rented */}
+            {form.occupancy_status === 'rented' && (
+              <>
+                <div className="border-t pt-4">
+                  <p className="text-sm font-semibold mb-3">Renter Information</p>
+                  <div className="space-y-3">
+                    <div>
+                      <Label>Renter Name</Label>
+                      <Input value={form.renter_name || ''} onChange={e => setForm({ ...form, renter_name: e.target.value })} placeholder="Full name" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label>Renter Email</Label>
+                        <Input type="email" value={form.renter_email || ''} onChange={e => setForm({ ...form, renter_email: e.target.value })} placeholder="email@example.com" />
+                      </div>
+                      <div>
+                        <Label>Renter Phone</Label>
+                        <Input type="tel" value={form.renter_phone || ''} onChange={e => setForm({ ...form, renter_phone: e.target.value })} placeholder="(555) 000-0000" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t pt-4">
+                  <p className="text-sm font-semibold mb-3">Lease Details</p>
+                  <div className="space-y-3">
+                    <div>
+                      <Label>Lease Length (months)</Label>
+                      <Input type="number" min="1" value={form.lease_length_months || ''} onChange={e => setForm({ ...form, lease_length_months: parseInt(e.target.value) || undefined })} placeholder="12" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label>Lease Start Date</Label>
+                        <Input type="date" value={form.lease_start_date || ''} onChange={e => setForm({ ...form, lease_start_date: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label>Lease End Date</Label>
+                        <Input type="date" value={form.lease_end_date || ''} onChange={e => setForm({ ...form, lease_end_date: e.target.value })} />
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Security Deposit Amount ($)</Label>
+                      <Input type="number" min="0" value={form.deposit_amount || ''} onChange={e => setForm({ ...form, deposit_amount: parseFloat(e.target.value) || undefined })} placeholder="0.00" />
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
             <PropertyMediaGallery
               value={form.media || []}
               onChange={v => setForm({ ...form, media: v })}

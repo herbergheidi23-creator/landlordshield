@@ -42,6 +42,45 @@
       "default": false,
       "description": "Does the landlord own 5 or fewer single-family homes"
     },
+    "occupancy_status": {
+      "type": "string",
+      "enum": [
+        "vacant",
+        "rented"
+      ],
+      "default": "vacant",
+      "description": "Whether the property is currently vacant or rented"
+    },
+    "lease_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Lease start date"
+    },
+    "lease_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Lease end date"
+    },
+    "lease_length_months": {
+      "type": "number",
+      "description": "Length of lease in months"
+    },
+    "deposit_amount": {
+      "type": "number",
+      "description": "Security deposit amount collected"
+    },
+    "renter_name": {
+      "type": "string",
+      "description": "Current renter's full name"
+    },
+    "renter_email": {
+      "type": "string",
+      "description": "Current renter's email address"
+    },
+    "renter_phone": {
+      "type": "string",
+      "description": "Current renter's phone number"
+    },
     "status": {
       "type": "string",
       "enum": [
