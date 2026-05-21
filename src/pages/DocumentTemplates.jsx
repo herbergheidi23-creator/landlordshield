@@ -6,9 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, FileText, Pencil, Trash2, Download, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, FileText, Pencil, Trash2, Download, ChevronDown, ChevronUp, BookOpen } from 'lucide-react';
 import TemplateEditor from '@/components/templates/TemplateEditor';
 import GeneratePDFModal from '@/components/templates/GeneratePDFModal';
+import VariableReference from '@/components/templates/VariableReference';
 
 const CATEGORY_LABELS = {
   lease_addendum: 'Lease Addendum',
@@ -28,11 +29,49 @@ const CATEGORY_COLORS = {
 
 const STARTER_TEMPLATES = [
   {
+    title: 'Residential Lease Agreement',
+    category: 'lease_addendum',
+    body: `RESIDENTIAL LEASE AGREEMENT
+
+This Residential Lease Agreement ("Lease") is entered into on {{today_date}}, by and between {{landlord_name}} ("Landlord") and {{tenant_name}} ("Tenant").
+
+1. PREMISES
+Landlord hereby leases to Tenant the residential property located at:
+{{property_full_address}}
+Unit: {{unit_number}}
+("Premises")
+
+2. TERM
+The term of this Lease shall commence on {{lease_start}} and shall continue until {{lease_end}}, unless terminated earlier as provided herein.
+
+3. RENT
+Tenant agrees to pay rent in the amount of {{rent_amount}} per month, payable on the first day of each month.
+
+4. SECURITY DEPOSIT
+Tenant shall deposit with Landlord the sum of {{security_deposit}} as security for the performance of Tenant's obligations under this Lease.
+
+5. USE OF PREMISES
+The Premises shall be used solely as a private residence for the Tenant and shall not be used for any business or commercial purpose.
+
+6. UTILITIES AND SERVICES
+Tenant shall be responsible for all utilities and services unless otherwise agreed in writing.
+
+7. MAINTENANCE AND REPAIRS
+Tenant shall maintain the Premises in a clean and sanitary condition and shall be responsible for any damages caused by Tenant's negligence.
+
+IN WITNESS WHEREOF, the parties have executed this Lease on the date first written above.
+
+Landlord Signature: _________________________ Date: __________
+Tenant Signature: __________________________ Date: __________`,
+    notes: 'Complete residential lease agreement with auto-filled tenant and property data.',
+    variables: ['today_date', 'landlord_name', 'tenant_name', 'property_full_address', 'unit_number', 'lease_start', 'lease_end', 'rent_amount', 'security_deposit'],
+  },
+  {
     title: 'Pet Addendum',
     category: 'lease_addendum',
     body: `PET ADDENDUM TO LEASE AGREEMENT
 
-This Pet Addendum ("Addendum") is entered into on {{today_date}} and is incorporated into the Lease Agreement between {{landlord_name}} ("Landlord") and {{tenant_name}} ("Tenant") for the premises located at {{property_address}}, Unit {{unit_number}}.
+This Pet Addendum ("Addendum") is entered into on {{today_date}} and is incorporated into the Lease Agreement between {{landlord_name}} ("Landlord") and {{tenant_name}} ("Tenant") for the premises located at {{property_full_address}}, Unit {{unit_number}}.
 
 1. PERMISSION TO KEEP PET
 Tenant is hereby authorized to keep the following pet(s) on the premises: [Pet Description, Breed, Name].
@@ -51,7 +90,7 @@ By signing below, Tenant acknowledges and agrees to these terms.
 Landlord Signature: _________________________ Date: __________
 Tenant Signature: __________________________ Date: __________`,
     notes: 'Use for tenants requesting to keep a pet on the premises.',
-    variables: ['today_date', 'landlord_name', 'tenant_name', 'property_address', 'unit_number'],
+    variables: ['today_date', 'landlord_name', 'tenant_name', 'property_full_address', 'unit_number'],
   },
   {
     title: '10-Day Demand for Compliance or Possession',
@@ -62,7 +101,7 @@ Tenant Signature: __________________________ Date: __________`,
 Date: {{today_date}}
 
 To: {{tenant_name}}
-Address: {{property_address}}, Unit {{unit_number}}
+Address: {{property_full_address}}, Unit {{unit_number}}
 
 YOU ARE HEREBY NOTIFIED that you are in violation of your lease agreement for the premises described above. The violation is as follows:
 
@@ -79,7 +118,36 @@ Date: {{today_date}}
 
 Landlord Signature: _________________________`,
     notes: 'Colorado statutory 10-day notice for lease violations.',
-    variables: ['today_date', 'tenant_name', 'property_address', 'unit_number', 'landlord_name'],
+    variables: ['today_date', 'tenant_name', 'property_full_address', 'unit_number', 'landlord_name'],
+  },
+  {
+    title: '30-Day Notice to Vacate',
+    category: 'legal_notice',
+    body: `30-DAY NOTICE TO VACATE
+
+Date: {{today_date}}
+
+To: {{tenant_name}}
+Re: {{property_full_address}}, Unit {{unit_number}}
+
+Dear {{tenant_name}},
+
+This letter serves as formal notice that you are required to vacate the above-referenced premises within THIRTY (30) days from the date of this notice.
+
+This notice is being provided in accordance with the terms of your lease agreement and applicable state law.
+
+You must vacate the premises and surrender possession by {{lease_end}} or within 30 days, whichever is later.
+
+If you have any questions or need to discuss this matter, please contact us immediately.
+
+Sincerely,
+{{landlord_name}}
+{{landlord_email}}
+
+Date Served: __________
+Method of Service: __________`,
+    notes: 'Standard 30-day notice to vacate for month-to-month tenancies.',
+    variables: ['today_date', 'tenant_name', 'property_full_address', 'unit_number', 'lease_end', 'landlord_name', 'landlord_email'],
   },
   {
     title: 'Lease Renewal Offer',
@@ -90,7 +158,7 @@ Date: {{today_date}}
 
 Dear {{tenant_name}},
 
-Your current lease for the property at {{property_address}}, Unit {{unit_number}}, is set to expire on {{lease_end}}.
+Your current lease for the property at {{property_full_address}}, Unit {{unit_number}}, is set to expire on {{lease_end}}.
 
 We are pleased to offer you a renewal of your lease under the following terms:
 
@@ -103,9 +171,39 @@ Please respond by [Response Deadline] to indicate your intention to renew.
 If you have any questions, please contact us at your earliest convenience.
 
 Sincerely,
-{{landlord_name}}`,
+{{landlord_name}}
+{{landlord_email}}`,
     notes: 'Send 60–90 days before lease expiry.',
-    variables: ['today_date', 'tenant_name', 'property_address', 'unit_number', 'lease_end', 'landlord_name'],
+    variables: ['today_date', 'tenant_name', 'property_full_address', 'unit_number', 'lease_end', 'landlord_name', 'landlord_email'],
+  },
+  {
+    title: 'Entry Notice for Maintenance',
+    category: 'entry_notice',
+    body: `NOTICE OF LANDLORD ENTRY
+
+Date: {{today_date}}
+
+To: {{tenant_name}}
+Re: {{property_full_address}}, Unit {{unit_number}}
+
+Dear {{tenant_name}},
+
+This letter serves as formal notice that the Landlord or authorized agent will need to enter the above-referenced premises for the following purpose:
+
+[Purpose of entry - e.g., routine inspection, maintenance, repairs]
+
+Scheduled Date: [Date]
+Scheduled Time: [Time range]
+
+This entry is being made in accordance with state law and the terms of your lease agreement, which requires [24/48] hours advance notice.
+
+If you have any scheduling conflicts or questions, please contact us immediately at {{landlord_email}}.
+
+Sincerely,
+{{landlord_name}}
+{{landlord_email}}`,
+    notes: 'Required notice before landlord entry for maintenance or inspection.',
+    variables: ['today_date', 'tenant_name', 'property_full_address', 'unit_number', 'landlord_name', 'landlord_email'],
   },
 ];
 
@@ -165,6 +263,7 @@ export default function DocumentTemplates() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [generateTarget, setGenerateTarget] = useState(null);
+  const [referenceOpen, setReferenceOpen] = useState(false);
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['DocumentTemplate'],
@@ -227,6 +326,9 @@ export default function DocumentTemplates() {
         title="Document Templates"
         description="Create reusable lease addendums and notice templates with dynamic variables."
       >
+        <Button variant="outline" size="sm" onClick={() => setReferenceOpen(true)} className="gap-1.5">
+          <BookOpen className="w-3.5 h-3.5" /> Variable Reference
+        </Button>
         <Button variant="outline" size="sm" onClick={seedStarters} className="gap-1.5">
           <FileText className="w-3.5 h-3.5" /> Load Starter Templates
         </Button>
@@ -309,6 +411,16 @@ export default function DocumentTemplates() {
         tenants={tenants}
         properties={properties}
       />
+
+      {/* Variable Reference Dialog */}
+      <Dialog open={referenceOpen} onOpenChange={setReferenceOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Available Auto-Fill Variables</DialogTitle>
+          </DialogHeader>
+          <VariableReference />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

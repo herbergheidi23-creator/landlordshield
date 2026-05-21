@@ -5,8 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Download, Eye } from 'lucide-react';
+import { Download, Eye, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { base44 } from '@/api/base44Client';
 
 function resolveBody(body, values) {
   return body.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key] || `[${key}]`);
@@ -62,10 +63,20 @@ function generatePDF(title, resolvedBody) {
   window.open(url, '_blank');
 }
 
+function downloadBase64Pdf(base64, filename) {
+  const linkSource = `data:application/pdf;base64,${base64}`;
+  const downloadLink = document.createElement('a');
+  downloadLink.href = linkSource;
+  downloadLink.download = filename;
+  downloadLink.click();
+}
+
 export default function GeneratePDFModal({ open, onClose, template, tenants, properties }) {
   const [values, setValues] = useState({});
   const [selectedTenantId, setSelectedTenantId] = useState('');
   const [preview, setPreview] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [useBackend, setUseBackend] = useState(true);
 
   const autoFill = (tenantId) => {
     setSelectedTenantId(tenantId);
@@ -76,15 +87,53 @@ export default function GeneratePDFModal({ open, onClose, template, tenants, pro
     setValues(prev => ({
       ...prev,
       tenant_name: `${tenant.first_name} ${tenant.last_name}`,
+      tenant_first_name: tenant.first_name || '',
+      tenant_last_name: tenant.last_name || '',
       tenant_email: tenant.email || '',
+      tenant_phone: tenant.phone || '',
       property_address: property?.address || '',
       property_city: property?.city || '',
+      property_state: property?.state || '',
+      property_zip: property?.zip || '',
+      property_full_address: property ? 
+        `${property.address}${property.city ? ', ' + property.city : ''}${property.state ? ', ' + property.state : ''} ${property.zip || ''}` : '',
       unit_number: tenant.unit_number || '',
       rent_amount: tenant.rent_amount ? `$${tenant.rent_amount.toLocaleString()}` : '',
+      security_deposit: tenant?.security_deposit ? `$${tenant.security_deposit.toLocaleString()}` : '',
       lease_start: tenant.lease_start ? format(new Date(tenant.lease_start), 'MMMM d, yyyy') : '',
       lease_end: tenant.lease_end ? format(new Date(tenant.lease_end), 'MMMM d, yyyy') : '',
       today_date: format(new Date(), 'MMMM d, yyyy'),
     }));
+  };
+
+  const handleGenerateBackend = async () => {
+    if (!template || !selectedTenantId) return;
+    
+    setIsGenerating(true);
+    try {
+      const tenant = tenants.find(t => t.id === selectedTenantId);
+      const response = await base44.functions.invoke('generateLegalDocument', {
+        template_id: template.id,
+        tenant_id: selectedTenantId,
+        property_id: tenant?.property_id,
+        custom_values: values,
+      });
+
+      if (response.data.success) {
+        downloadBase64Pdf(response.data.pdf_base64, response.data.filename);
+        onClose();
+      }
+    } catch (error) {
+      console.error('Error generating document:', error);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleGenerateFrontend = () => {
+    const resolvedBody = resolveBody(template.body, values);
+    generatePDF(template.title, resolvedBody);
+    onClose();
   };
 
   const resolvedBody = template ? resolveBody(template.body, values) : '';
@@ -103,12 +152,12 @@ export default function GeneratePDFModal({ open, onClose, template, tenants, pro
           {/* Auto-fill from tenant */}
           {tenants.length > 0 && (
             <div className="p-3 bg-muted/40 rounded-lg">
-              <Label className="mb-1.5 block">Auto-fill from Tenant</Label>
+              <Label className="mb-1.5 block">Auto-fill from Tenant (pulls all property & lease data)</Label>
               <Select value={selectedTenantId} onValueChange={autoFill}>
                 <SelectTrigger><SelectValue placeholder="Select a tenant to pre-fill variables…" /></SelectTrigger>
                 <SelectContent>
                   {tenants.filter(t => t.status === 'active').map(t => (
-                    <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>
+                    <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name} — {properties.find(p => p.id === t.property_id)?.address || 'Property'}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -118,7 +167,7 @@ export default function GeneratePDFModal({ open, onClose, template, tenants, pro
           {/* Manual variable fields */}
           {template.variables?.length > 0 && (
             <div className="space-y-3">
-              <p className="text-sm font-medium">Fill in Variables</p>
+              <p className="text-sm font-medium">Additional Variables (override auto-filled values)</p>
               <div className="grid grid-cols-2 gap-3">
                 {template.variables.map(v => (
                   <div key={v}>
@@ -154,11 +203,22 @@ export default function GeneratePDFModal({ open, onClose, template, tenants, pro
           )}
 
           <div className="flex gap-2 pt-2">
-            <Button className="gap-1.5" onClick={() => generatePDF(template.title, resolvedBody)}>
-              <Download className="w-4 h-4" /> Download / Print PDF
+            <Button 
+              className="gap-1.5" 
+              onClick={selectedTenantId ? handleGenerateBackend : handleGenerateFrontend}
+              disabled={isGenerating}
+            >
+              {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              {isGenerating ? 'Generating...' : 'Download / Print PDF'}
             </Button>
             <Button variant="outline" onClick={onClose}>Close</Button>
           </div>
+
+          {selectedTenantId && (
+            <p className="text-xs text-muted-foreground">
+              ✓ Will auto-generate using tenant & property data from your records
+            </p>
+          )}
         </div>
       </DialogContent>
     </Dialog>
