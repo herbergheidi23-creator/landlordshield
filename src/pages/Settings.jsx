@@ -185,9 +185,6 @@ export default function Settings() {
                 <CreditCard className="w-3.5 h-3.5" /> Manage Subscription
               </Button>
             </Link>
-            <Button size="sm" variant="ghost" className="gap-1.5 text-destructive hover:text-destructive touch-manipulation" onClick={() => logout()}>
-              <LogOut className="w-3.5 h-3.5" /> Sign Out
-            </Button>
             <Button 
               size="sm" 
               variant="destructive" 
@@ -195,6 +192,9 @@ export default function Settings() {
               onClick={() => setShowDeleteDialog(true)}
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete Account
+            </Button>
+            <Button size="sm" variant="outline" className="gap-1.5 touch-manipulation" onClick={() => logout()}>
+              <LogOut className="w-3.5 h-3.5" /> Sign Out
             </Button>
           </div>
         </CardContent>
