@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import ComplianceScore from '@/components/dashboard/ComplianceScore';
 import CountdownCard from '@/components/dashboard/CountdownCard';
 import StatCard from '@/components/dashboard/StatCard';
+import PortfolioHealth from '@/components/dashboard/PortfolioHealth';
 import PageHeader from '@/components/shared/PageHeader';
 import { useUserState } from '@/hooks/useUserState';
 
@@ -108,6 +109,9 @@ export default function Dashboard() {
           icon={DollarSign}
         />
       </div>
+
+      {/* Portfolio Health Summary */}
+      <PortfolioHealth properties={properties} tenants={tenants} />
 
       {/* Compliance Score + Countdowns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
