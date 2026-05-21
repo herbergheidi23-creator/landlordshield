@@ -257,7 +257,7 @@ export default function Home() {
               <Link to="/pricing">Start Your 10-Day Free Trial</Link>
             </Button>
             <Button size="lg" variant="outline" asChild className="text-base px-8">
-              <a href="mailto:support@landlordcomply.com">
+              <a href="mailto:heidiherberg71@gmail.com?subject=LandlordComply - Sales Inquiry">
                 <Mail className="w-4 h-4 mr-2" /> Contact Sales
               </a>
             </Button>
@@ -302,7 +302,7 @@ export default function Home() {
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Mail className="w-4 h-4" />
-                  support@landlordcomply.com
+                  heidiherberg71@gmail.com
                 </li>
                 <li className="flex items-center gap-2">
                   <Phone className="w-4 h-4" />
