@@ -61,7 +61,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
@@ -78,7 +78,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
@@ -86,7 +86,7 @@
         {
           "_linked_by": {
             "entity": "Tenant",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "data.email",
             "filter_value": "{{user.email}}"
           }
@@ -103,7 +103,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
@@ -120,7 +120,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }

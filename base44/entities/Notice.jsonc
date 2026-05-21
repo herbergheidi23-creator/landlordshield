@@ -16,8 +16,7 @@
         "3_day_quit",
         "90_day_no_fault",
         "90_day_nonrenewal_strikes"
-      ],
-      "description": "Type of notice"
+      ]
     },
     "reason": {
       "type": "string"
@@ -29,8 +28,7 @@
         "major_renovation",
         "owner_move_in",
         "other"
-      ],
-      "description": "Reason for no-fault notice"
+      ]
     },
     "generated_at": {
       "type": "string"
@@ -45,8 +43,7 @@
         "posted_on_door",
         "certified_mail",
         "email"
-      ],
-      "description": "How the notice was served"
+      ]
     },
     "deadline_date": {
       "type": "string",
@@ -81,7 +78,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
@@ -98,7 +95,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
@@ -106,7 +103,7 @@
         {
           "_linked_by": {
             "entity": "Tenant",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "data.email",
             "filter_value": "{{user.email}}"
           }
@@ -123,7 +120,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
@@ -140,7 +137,7 @@
         {
           "_linked_by": {
             "entity": "Property",
-            "field": "id",
+            "field": "data.id",
             "filter_field": "created_by",
             "filter_value": "{{user.email}}"
           }
