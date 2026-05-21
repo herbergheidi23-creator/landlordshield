@@ -1,0 +1,55 @@
+{
+  "name": "Subscription",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Authenticated user email (from auth session)"
+    },
+    "checkout_id": {
+      "type": "string",
+      "description": "Wix checkoutSession.id \u2014 correlation key for webhook"
+    },
+    "subscription_id": {
+      "type": "string",
+      "description": "Wix subscriptionInfo.id from order_approved webhook"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "starter",
+        "pro",
+        "enterprise"
+      ],
+      "description": "Subscribed plan"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "active",
+        "canceled",
+        "ended"
+      ],
+      "default": "pending",
+      "description": "pending until webhook confirms, then active"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Billed amount"
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "buyer_email": {
+      "type": "string",
+      "description": "Email buyer typed on checkout (for receipts only)"
+    }
+  },
+  "required": [
+    "user_email",
+    "checkout_id",
+    "plan"
+  ]
+}

@@ -12,7 +12,8 @@ import {
   Shield,
   ChevronLeft,
   ChevronRight,
-  Scale
+  Scale,
+  CreditCard
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -28,6 +29,7 @@ const navItems = [
   { label: 'Violations', icon: FileText, path: '/violations' },
   { label: 'Legal Notices', icon: Shield, path: '/notices' },
   { label: 'Entry Notices', icon: DoorOpen, path: '/entry-notices' },
+  { label: 'Subscription', icon: CreditCard, path: '/pricing' },
 ];
 
 export default function Sidebar({ collapsed, onToggle }) {

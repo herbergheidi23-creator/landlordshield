@@ -17,6 +17,8 @@ import Violations from '@/pages/Violations';
 import LegalNotices from '@/pages/LegalNotices';
 import EntryNotices from '@/pages/EntryNotices';
 import TenantPortal from '@/pages/TenantPortal';
+import Pricing from '@/pages/Pricing';
+import SubscriptionConfirm from '@/pages/SubscriptionConfirm';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -45,6 +47,7 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route path="/tenant-portal" element={<TenantPortal />} />
+      <Route path="/subscription-confirm" element={<SubscriptionConfirm />} />
       <Route element={<AppLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/properties" element={<Properties />} />
@@ -56,6 +59,7 @@ const AuthenticatedApp = () => {
         <Route path="/violations" element={<Violations />} />
         <Route path="/notices" element={<LegalNotices />} />
         <Route path="/entry-notices" element={<EntryNotices />} />
+        <Route path="/pricing" element={<Pricing />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
