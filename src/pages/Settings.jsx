@@ -38,7 +38,7 @@ const tutorialSteps = [
     icon: Wrench,
     title: '4. Manage Maintenance Requests',
     path: '/maintenance',
-    description: 'Log maintenance requests on the Maintenance page. Mark requests as Life/Health/Safety (24-hour response required) or Standard (72-hour). The compliance dashboard tracks countdown timers for overdue repairs. You can attach invoices and contractor information.',
+    description: 'Log maintenance requests with priority levels (High, Medium, Low). High priority issues require immediate attention. Track status from pending to in-progress to resolved. Attach photos as evidence, assign contractors, and record completion notes with invoices.',
   },
   {
     icon: Camera,

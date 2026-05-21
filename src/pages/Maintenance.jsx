@@ -49,7 +49,14 @@ export default function Maintenance() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['MaintenanceRequest'] }); setShowRespond(null); setResponseForm({}); },
   });
 
-  const filtered = filter === 'all' ? requests : requests.filter(r => r.status === filter);
+  // Map old status values to new ones for backwards compatibility
+  const mapStatus = (status) => {
+    if (['submitted', 'acknowledged'].includes(status)) return 'pending';
+    if (status === 'completed') return 'resolved';
+    return status || 'pending';
+  };
+
+  const filtered = filter === 'all' ? requests : requests.filter(r => mapStatus(r.status) === filter);
 
   const handlePhotoUpload = async (e) => {
     const file = e.target.files[0];
@@ -72,6 +79,10 @@ export default function Maintenance() {
     pending: { color: 'bg-slate-100 text-slate-700', icon: Clock },
     in_progress: { color: 'bg-blue-100 text-blue-700', icon: Wrench },
     resolved: { color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2 },
+    // Old status values for backwards compatibility
+    submitted: { color: 'bg-slate-100 text-slate-700', icon: Clock },
+    acknowledged: { color: 'bg-slate-100 text-slate-700', icon: Clock },
+    completed: { color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2 },
   };
 
   const handleInProgress = (r) => {
@@ -124,13 +135,13 @@ export default function Maintenance() {
       </PageHeader>
 
       {/* High priority requests */}
-      {requests.filter(r => r.priority === 'high' && r.status !== 'resolved').length > 0 && (
+      {requests.filter(r => (r.priority === 'high' || r.category === 'life_health_safety') && !['resolved', 'completed'].includes(r.status)).length > 0 && (
         <div className="mb-6">
           <h3 className="text-sm font-semibold text-red-600 uppercase tracking-wider mb-3 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" /> High Priority Requests
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {requests.filter(r => r.priority === 'high' && r.status !== 'resolved').map(r => (
+            {requests.filter(r => (r.priority === 'high' || r.category === 'life_health_safety') && !['resolved', 'completed'].includes(r.status)).map(r => (
               <Card key={r.id} className="border-red-300 bg-red-50/30">
                 <CardContent className="p-3">
                   <p className="text-sm font-semibold">{r.title}</p>
@@ -163,6 +174,7 @@ export default function Maintenance() {
         ) : filtered.map(r => {
           const statusCfg = statusConfig[r.status] || statusConfig.pending;
           const priorityCfg = priorityConfig[r.priority] || priorityConfig.medium;
+          const displayStatus = mapStatus(r.status);
 
           return (
             <Card key={r.id}>
@@ -172,7 +184,7 @@ export default function Maintenance() {
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <h3 className="font-semibold text-sm">{r.title}</h3>
                       <Badge className={priorityCfg.color}>{priorityCfg.label}</Badge>
-                      <Badge className={statusCfg.color}>{r.status.replace(/_/g, ' ')}</Badge>
+                      <Badge className={statusCfg.color}>{displayStatus.replace(/_/g, ' ')}</Badge>
                       {r.photo_urls?.length > 0 && (
                         <Badge variant="outline" className="gap-1 text-xs">
                           <Paperclip className="w-3 h-3" /> {r.photo_urls.length} photos
@@ -192,13 +204,13 @@ export default function Maintenance() {
                     )}
                   </div>
                   <div className="flex gap-2 shrink-0">
-                    {r.status === 'pending' && (
+                    {displayStatus === 'pending' && (
                       <>
                         <Button size="sm" onClick={() => handleInProgress(r)}>Start</Button>
                         <Button size="sm" variant="outline" onClick={() => handleDispatch(r)}>Assign</Button>
                       </>
                     )}
-                    {r.status === 'in_progress' && (
+                    {displayStatus === 'in_progress' && (
                       <Button size="sm" onClick={() => handleResolve(r)}>Resolve</Button>
                     )}
                   </div>

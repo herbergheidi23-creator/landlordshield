@@ -27,15 +27,15 @@ export default function Dashboard() {
   const { data: tenants, isLoading: loadingTenants } = useEntityCount('Tenant');
   const { data: maintenance, isLoading: loadingMaint } = useEntityCount('MaintenanceRequest');
   const { data: deposits, isLoading: loadingDeposits } = useEntityCount('SecurityDeposit');
-  const { data: notices, isLoading: loadingNotices } = useEntityCount('LegalNotice');
+  const { data: notices, isLoading: loadingNotices } = useEntityCount('Notice');
   const { data: violations } = useEntityCount('LeaseViolation');
   const { data: entryNotices } = useEntityCount('EntryNotice');
 
   const isLoading = loadingProps || loadingTenants || loadingMaint || loadingDeposits || loadingNotices;
 
   const activeTenants = tenants.filter(t => t.status === 'active');
-  const openMaintenance = maintenance.filter(m => m.status !== 'completed');
-  const emergencyMaintenance = openMaintenance.filter(m => m.category === 'life_health_safety');
+  const openMaintenance = maintenance.filter(m => !['completed', 'resolved'].includes(m.status));
+  const emergencyMaintenance = openMaintenance.filter(m => m.category === 'life_health_safety' || m.priority === 'high');
   const pendingDeposits = deposits.filter(d => d.status === 'pending');
   const unresolvedViolations = violations.filter(v => !v.resolved);
 
@@ -58,7 +58,7 @@ export default function Dashboard() {
 
   // Active countdowns for maintenance
   const activeCountdowns = openMaintenance
-    .filter(m => m.submitted_at && m.status !== 'completed')
+    .filter(m => m.submitted_at && !['completed', 'resolved'].includes(m.status))
     .map(m => ({
       ...m,
       deadlineISO: new Date(new Date(m.submitted_at).getTime() + (m.deadline_hours || 72) * 3600000).toISOString(),
@@ -144,11 +144,11 @@ export default function Dashboard() {
                   {activeCountdowns.map(m => (
                     <Link key={m.id} to="/maintenance">
                       <CountdownCard
-                        title={m.title}
-                        deadlineISO={m.deadlineISO}
-                        icon={m.category === 'life_health_safety' ? AlertTriangle : Wrench}
-                        type={m.category === 'life_health_safety' ? '24hr Emergency' : '72hr Standard'}
-                        subtitle={`Submitted ${new Date(m.submitted_at).toLocaleDateString()}`}
+                      title={m.title}
+                      deadlineISO={m.deadlineISO}
+                      icon={(m.category === 'life_health_safety' || m.priority === 'high') ? AlertTriangle : Wrench}
+                      type={(m.category === 'life_health_safety' || m.priority === 'high') ? '24hr Emergency' : '72hr Standard'}
+                      subtitle={`Submitted ${new Date(m.submitted_at).toLocaleDateString()}`}
                       />
                     </Link>
                   ))}
