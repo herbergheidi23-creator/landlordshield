@@ -68,11 +68,11 @@ export default function LegalNotices() {
     const p = properties.find(pr => pr.id === form.property_id);
 
     const result = await base44.integrations.Core.InvokeLLM({
-      prompt: `Generate a formal, legally compliant Colorado ${noticeConfig.label} notice.
+      prompt: `Generate a formal, legally compliant ${noticeConfig.label} notice for a landlord-tenant matter.
 
 Landlord is serving this notice to:
 Tenant: ${t ? `${t.first_name} ${t.last_name}` : 'N/A'}
-Property: ${p ? `${p.address}, ${p.city}, CO ${p.zip}` : 'N/A'}
+Property: ${p ? `${p.address}, ${p.city}, ${p.state || ''} ${p.zip}` : 'N/A'}
 ${t?.unit_number ? `Unit: ${t.unit_number}` : ''}
 
 Notice Type: ${noticeConfig.label}
@@ -84,8 +84,8 @@ Date: ${format(new Date(), 'MMMM d, yyyy')}
 Deadline: ${format(addDays(new Date(), noticeConfig.days), 'MMMM d, yyyy')}
 
 Requirements:
-- Must comply with Colorado HB24-1098
-- Include proper statutory references
+- Follow standard landlord-tenant notice law format
+- Include proper statutory references where applicable
 - Include tenant's right to cure (if applicable)
 - Include deadline date
 - Professional legal format
@@ -110,7 +110,7 @@ Requirements:
 
   return (
     <div>
-      <PageHeader title="Legal Notices" description="HB24-1098 compliant notice generation and paper trail">
+      <PageHeader title="Legal Notices" description="Compliant notice generation and paper trail">
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="w-4 h-4" /> Generate Notice</Button>
       </PageHeader>
 

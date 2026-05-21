@@ -79,7 +79,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <PageHeader
         title="Compliance Dashboard"
-        description="Colorado landlord compliance status at a glance"
+        description="Landlord compliance status at a glance"
       />
 
       {/* Stats Row */}

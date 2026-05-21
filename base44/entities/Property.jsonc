@@ -16,8 +16,7 @@
     },
     "state": {
       "type": "string",
-      "default": "CO",
-      "description": "State"
+      "description": "State (2-letter code)"
     },
     "zip": {
       "type": "string",

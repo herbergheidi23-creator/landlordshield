@@ -118,7 +118,7 @@ export default function RentStrikes() {
 
   return (
     <div>
-      <PageHeader title="Rent Ledger & Strike Tracker" description="HB24-1098 — Digital rent ledger, reconciliation, and 3-strike tracking">
+      <PageHeader title="Rent Ledger & Strike Tracker" description="Digital rent ledger, reconciliation, and late-payment strike tracking">
         <Button variant="outline" onClick={runAutoProcess} disabled={processingAuto} className="gap-2">
           <RefreshCw className={`w-4 h-4 ${processingAuto ? 'animate-spin' : ''}`} />
           {processingAuto ? 'Processing...' : 'Auto-Process'}
@@ -168,7 +168,7 @@ export default function RentStrikes() {
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground mb-3">
-              These tenants have been 10+ days late three times in the current lease term. Per HB24-1098, you may issue a 90-Day Notice of Non-Renewal.
+              These tenants have been 10+ days late three times in the current lease term. You may be eligible to issue a 90-Day Notice of Non-Renewal per your state's landlord-tenant laws.
             </p>
             <div className="flex flex-wrap gap-2">
               {tenantsAt3Strikes.map(t => (

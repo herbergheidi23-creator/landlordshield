@@ -44,7 +44,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         </div>
         {!collapsed && (
           <div className="overflow-hidden">
-            <h1 className="text-sm font-bold tracking-tight truncate">CO Comply</h1>
+            <h1 className="text-sm font-bold tracking-tight truncate">LandlordComply</h1>
             <p className="text-[10px] text-sidebar-foreground/50">Landlord Compliance</p>
           </div>
         )}
