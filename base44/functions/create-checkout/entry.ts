@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
     const data = await response.json();
     const checkoutSession = data.checkoutSession;
 
-    // Persist pending subscription record linked to the authenticated user
+    // Persist pending subscription record linked to the authenticated user (use service role to bypass RLS)
     await base44.asServiceRole.entities.Subscription.create({
       user_email: user.email,
       checkout_id: checkoutSession.id,
