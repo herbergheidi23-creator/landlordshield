@@ -1,0 +1,247 @@
+import React, { useState } from 'react';
+import { useAuth } from '@/lib/AuthContext';
+import PageHeader from '@/components/shared/PageHeader';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  BookOpen, AlertTriangle, Mail, LogOut, ChevronDown, ChevronUp,
+  Building2, Users, Wrench, Camera, DollarSign, FileText, DoorOpen,
+  Scale, Shield, CheckCircle2, CreditCard
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+
+const tutorialSteps = [
+  {
+    icon: Building2,
+    title: '1. Add Your Properties',
+    path: '/properties',
+    description: 'Start by adding your rental properties. Go to the Properties page and click "Add Property." Enter the address, property type, and whether you own 5 or fewer single-family homes (this affects certain legal notice types). You can upload photos and documents like permits or inspection reports.',
+  },
+  {
+    icon: Users,
+    title: '2. Add Your Tenants',
+    path: '/tenants',
+    description: 'Next, go to the Tenants page and add each tenant. Link them to a property, enter lease start/end dates, rent amount, security deposit, and their email address. The tenant email is used to automatically send notices. Each tenant can receive a portal access code.',
+  },
+  {
+    icon: Scale,
+    title: '3. Track Rent & Strikes',
+    path: '/rent',
+    description: 'Use the Rent & Strikes page to log monthly payments. Payments 10+ days late automatically count as a "strike." Three strikes within a lease term may qualify for a 90-day non-renewal notice. You can reconcile tenant-reported payments here as well.',
+  },
+  {
+    icon: Wrench,
+    title: '4. Manage Maintenance Requests',
+    path: '/maintenance',
+    description: 'Log maintenance requests on the Maintenance page. Mark requests as Life/Health/Safety (24-hour response required) or Standard (72-hour). The compliance dashboard tracks countdown timers for overdue repairs. You can attach invoices and contractor information.',
+  },
+  {
+    icon: Camera,
+    title: '5. Conduct Inspections',
+    path: '/inspections',
+    description: 'Use the Inspections page to record move-in and move-out inspections. Upload photos for each room. Both landlord and tenant can sign off. These records are critical evidence if deposit deductions are disputed.',
+  },
+  {
+    icon: DollarSign,
+    title: '6. Manage Security Deposits',
+    path: '/deposits',
+    description: 'Track deposit returns on the Deposits page. When a tenant moves out, record deductions with photos and invoices as evidence. The system tracks the 30/60-day return deadline based on the lease agreement.',
+  },
+  {
+    icon: FileText,
+    title: '7. Document Lease Violations',
+    path: '/violations',
+    description: 'Record lease violations on the Violations page. You can note whether a violation is a repeat offense and link it to a prior violation. Evidence photos can be attached. Violations are linked to legal notices when applicable.',
+  },
+  {
+    icon: Shield,
+    title: '8. Issue Legal Notices',
+    path: '/notices',
+    description: 'The Legal Notices page lets you generate 10-day, 5-day, 3-day, 90-day no-fault, and 90-day non-renewal notices. Select the tenant, fill in the required details, and the app drafts the notice text using AI. You can then email it directly to the tenant and record how it was served.',
+  },
+  {
+    icon: DoorOpen,
+    title: '9. Send Entry Notices',
+    path: '/entry-notices',
+    description: 'When you need to enter a tenant\'s unit, create an Entry Notice. The app calculates whether your advance notice meets legal minimums (24 hours for general maintenance, 48–72 hours for bedbug inspections). Notices are automatically emailed to the tenant when created.',
+  },
+  {
+    icon: Camera,
+    title: '10. Use the Compliance Dashboard',
+    path: '/',
+    description: 'Your Dashboard shows a real-time compliance score, active maintenance countdowns, and quick links to urgent items. Keep your score high by resolving maintenance on time, returning deposits, and addressing violations.',
+  },
+];
+
+function TutorialStep({ step, index }) {
+  const [open, setOpen] = useState(false);
+  const Icon = step.icon;
+  return (
+    <div className="border border-border rounded-lg overflow-hidden">
+      <button
+        className="w-full flex items-center gap-3 p-4 text-left hover:bg-muted/40 transition-colors"
+        onClick={() => setOpen(o => !o)}
+      >
+        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+          <Icon className="w-4 h-4 text-primary" />
+        </div>
+        <span className="flex-1 font-medium text-sm">{step.title}</span>
+        {open ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+      </button>
+      {open && (
+        <div className="px-4 pb-4 pl-[3.75rem]">
+          <p className="text-sm text-muted-foreground leading-relaxed mb-3">{step.description}</p>
+          <Link to={step.path}>
+            <Button size="sm" variant="outline">Go to {step.title.replace(/^\d+\.\s/, '')}</Button>
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Settings() {
+  const { user, logout } = useAuth();
+
+  return (
+    <div className="space-y-8 max-w-3xl">
+      <PageHeader
+        title="Settings & Help"
+        description="Tutorial, legal disclaimer, and support information"
+      />
+
+      {/* Account */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-accent" />
+            Your Account
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {user && (
+            <div className="flex items-center justify-between p-3 bg-muted/40 rounded-lg">
+              <div>
+                <p className="text-sm font-medium">{user.full_name || user.email}</p>
+                <p className="text-xs text-muted-foreground">{user.email}</p>
+              </div>
+              <Badge variant="outline">{user.role}</Badge>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Link to="/pricing">
+              <Button size="sm" variant="outline" className="gap-1.5">
+                <CreditCard className="w-3.5 h-3.5" /> Manage Subscription
+              </Button>
+            </Link>
+            <Button size="sm" variant="ghost" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => logout()}>
+              <LogOut className="w-3.5 h-3.5" /> Sign Out
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Tutorial */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-accent" />
+            How to Use LandlordComply
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground mb-4">
+            Follow these steps to get the most out of the application. Click any step to expand it.
+          </p>
+          <div className="space-y-2">
+            {tutorialSteps.map((step, i) => (
+              <TutorialStep key={i} step={step} index={i} />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Legal Disclaimer */}
+      <Card className="border-amber-200 bg-amber-50/50">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2 text-amber-800">
+            <AlertTriangle className="w-4 h-4" />
+            Legal Disclaimer
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm text-amber-900 leading-relaxed">
+          <p>
+            <strong>LandlordComply is an informational tool only.</strong> This application is designed to help landlords
+            organize and track property management tasks and compliance timelines. It does not constitute legal advice,
+            legal documentation, or a legal service of any kind.
+          </p>
+          <p>
+            The notices, documents, and text generated within this application are <strong>not official legal documents</strong> and
+            have not been reviewed or approved by an attorney. They are provided solely as informational templates to help
+            you understand your obligations.
+          </p>
+          <p>
+            <strong>The developer of LandlordComply assumes no responsibility or liability</strong> for any legal action,
+            claim, fine, penalty, or adverse outcome — whether brought by or against a landlord or tenant — arising from
+            the use of or reliance on information provided by this application.
+          </p>
+          <p>
+            Always consult a licensed attorney in your jurisdiction before taking any legal action or serving official
+            legal notices to tenants.
+          </p>
+          <div className="flex items-center gap-2 pt-1">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span className="text-xs">By using this application, you acknowledge and agree to this disclaimer.</span>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Support / Contact */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Mail className="w-4 h-4 text-accent" />
+            Support & Contact
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 text-sm">
+          <p className="text-muted-foreground">
+            Need help with the application or want to cancel your subscription? Reach out directly:
+          </p>
+          <div className="p-4 bg-muted/40 rounded-lg space-y-2">
+            <p className="font-medium">LandlordComply Support</p>
+            <a
+              href="mailto:heidiherberg71@gmail.com?subject=LandlordComply Support"
+              className="flex items-center gap-2 text-primary hover:underline font-medium"
+            >
+              <Mail className="w-4 h-4" />
+              heidiherberg71@gmail.com
+            </a>
+          </div>
+          <div className="space-y-1.5">
+            <p className="font-medium">When emailing, please include:</p>
+            <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+              <li>Your account email address</li>
+              <li>Whether you need help with the app or want to cancel</li>
+              <li>A brief description of the issue (if applicable)</li>
+            </ul>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <a href="mailto:heidiherberg71@gmail.com?subject=LandlordComply - Cancel Subscription">
+              <Button size="sm" variant="destructive" className="gap-1.5">
+                <Mail className="w-3.5 h-3.5" /> Request Cancellation
+              </Button>
+            </a>
+            <a href="mailto:heidiherberg71@gmail.com?subject=LandlordComply - Help Request">
+              <Button size="sm" variant="outline" className="gap-1.5">
+                <Mail className="w-3.5 h-3.5" /> Get Help
+              </Button>
+            </a>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
