@@ -94,32 +94,38 @@ export default function Dashboard() {
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Properties" value={properties.length} icon={Building2} />
-        <StatCard label="Active Tenants" value={activeTenants.length} icon={Users} />
+        <StatCard label="Properties" value={properties.length} icon={Building2} color="blue" />
+        <StatCard label="Active Tenants" value={activeTenants.length} icon={Users} color="green" />
         <StatCard
           label="Open Repairs"
           value={openMaintenance.length}
           icon={Wrench}
           trend={emergencyMaintenance.length > 0 ? `${emergencyMaintenance.length} emergency` : undefined}
           trendUp={false}
+          color="orange"
         />
         <StatCard
           label="Pending Deposits"
           value={pendingDeposits.length}
           icon={DollarSign}
+          color="purple"
         />
       </div>
 
       {/* Portfolio Health Summary */}
-      <PortfolioHealth properties={properties} tenants={tenants} />
+      <div className="relative">
+        <PortfolioHealth properties={properties} tenants={tenants} />
+      </div>
 
       {/* Compliance Score + Countdowns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <ComplianceScore
-          score={calcScore()}
-          urgentItems={emergencyMaintenance.length}
-          warningItems={pendingDeposits.length + unresolvedViolations.length}
-        />
+        <div className="relative">
+          <ComplianceScore
+            score={calcScore()}
+            urgentItems={emergencyMaintenance.length}
+            warningItems={pendingDeposits.length + unresolvedViolations.length}
+          />
+        </div>
         <div className="lg:col-span-2">
           <Card>
             <CardHeader className="pb-3">
@@ -156,45 +162,45 @@ export default function Dashboard() {
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Link to="/notices">
-          <Card className="hover:shadow-md transition-shadow cursor-pointer group">
+          <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 shadow-md bg-gradient-to-br from-slate-50 to-white">
             <CardContent className="p-5 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                <FileText className="w-5 h-5 text-primary" />
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-300">
+                <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="font-semibold text-sm">Legal Notices</h3>
-                <p className="text-xs text-muted-foreground">
-                  {notices.filter(n => n.status === 'served').length} served · {notices.filter(n => n.status === 'draft').length} drafts
+                <h3 className="font-semibold text-base text-slate-900">Legal Notices</h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  <span className="font-medium text-blue-600">{notices.filter(n => n.status === 'served').length}</span> served · <span className="font-medium text-slate-600">{notices.filter(n => n.status === 'draft').length}</span> drafts
                 </p>
               </div>
             </CardContent>
           </Card>
         </Link>
         <Link to="/violations">
-          <Card className="hover:shadow-md transition-shadow cursor-pointer group">
+          <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 shadow-md bg-gradient-to-br from-rose-50 to-white">
             <CardContent className="p-5 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center group-hover:bg-red-100 transition-colors">
-                <AlertTriangle className="w-5 h-5 text-red-500" />
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-300">
+                <AlertTriangle className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="font-semibold text-sm">Lease Violations</h3>
-                <p className="text-xs text-muted-foreground">
-                  {unresolvedViolations.length} unresolved
+                <h3 className="font-semibold text-base text-slate-900">Lease Violations</h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  <span className="font-medium text-red-600">{unresolvedViolations.length}</span> unresolved
                 </p>
               </div>
             </CardContent>
           </Card>
         </Link>
         <Link to="/entry-notices">
-          <Card className="hover:shadow-md transition-shadow cursor-pointer group">
+          <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 shadow-md bg-gradient-to-br from-amber-50 to-white">
             <CardContent className="p-5 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center group-hover:bg-accent/20 transition-colors">
-                <Clock className="w-5 h-5 text-accent" />
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-300">
+                <Clock className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="font-semibold text-sm">Entry Notices</h3>
-                <p className="text-xs text-muted-foreground">
-                  {entryNotices.filter(e => e.status === 'scheduled').length} upcoming
+                <h3 className="font-semibold text-base text-slate-900">Entry Notices</h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  <span className="font-medium text-amber-600">{entryNotices.filter(e => e.status === 'scheduled').length}</span> upcoming
                 </p>
               </div>
             </CardContent>

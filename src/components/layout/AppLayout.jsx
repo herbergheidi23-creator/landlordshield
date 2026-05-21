@@ -10,7 +10,7 @@ export default function AppLayout() {
   const { user, checkUserAuth } = useAuth();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-transparent">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       <main className={cn(
         "transition-all duration-300 min-h-screen",
