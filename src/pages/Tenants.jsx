@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Users, Plus, Phone, Mail, MoreVertical, Pencil, Trash2, Home, FileText, Image as ImageIcon } from 'lucide-react';
+import { Users, Plus, Phone, Mail, MoreVertical, Pencil, Trash2, Home, FileText, Image as ImageIcon, KeyRound, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ExportButton from '@/components/shared/ExportButton';
 import { Card, CardContent } from '@/components/ui/card';
@@ -27,7 +27,19 @@ export default function Tenants() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
   const [viewingDocs, setViewingDocs] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
   const queryClient = useQueryClient();
+
+  const copyPortalLink = async (t) => {
+    const link = `${window.location.origin}/tenant-portal?code=${t.portal_access_code}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedId(t.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      window.prompt('Copy this link and send it to your tenant:', link);
+    }
+  };
 
   const { data: tenants = [], isLoading } = useQuery({
     queryKey: ['Tenant'],
@@ -139,6 +151,7 @@ export default function Tenants() {
                 <TableRow>
                   <TableHead>Tenant</TableHead>
                   <TableHead>Property</TableHead>
+                  <TableHead>Portal Code</TableHead>
                   <TableHead>Lease Period</TableHead>
                   <TableHead>Rent</TableHead>
                   <TableHead>Status</TableHead>
@@ -163,6 +176,21 @@ export default function Tenants() {
                         {propName(t.property_id)}{t.unit_number ? ` #${t.unit_number}` : ''}
                       </div>
                     </TableCell>
+                    <TableCell>
+                      {t.portal_access_code ? (
+                        <button
+                          onClick={() => copyPortalLink(t)}
+                          className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted hover:bg-muted/70 font-mono text-xs font-semibold tracking-wider transition-colors"
+                          title="Click to copy tenant portal link"
+                        >
+                          <KeyRound className="w-3 h-3 text-muted-foreground" />
+                          {t.portal_access_code}
+                          {copiedId === t.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-sm">
                       {t.lease_start && t.lease_end ? (
                         `${format(new Date(t.lease_start), 'MMM d, yyyy')} — ${format(new Date(t.lease_end), 'MMM d, yyyy')}`
@@ -182,6 +210,10 @@ export default function Tenants() {
                           <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => copyPortalLink(t)}>
+                            {copiedId === t.id ? <Check className="w-3.5 h-3.5 mr-2 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-2" />}
+                            {copiedId === t.id ? 'Link Copied!' : 'Copy Portal Link'}
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => openEdit(t)}><Pencil className="w-3.5 h-3.5 mr-2" /> Edit</DropdownMenuItem>
                           {(t.signature_url || t.photo_id_url) && (
                             <DropdownMenuItem onClick={() => setViewingDocs(t)}>
@@ -207,6 +239,20 @@ export default function Tenants() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader><DialogTitle>{editing ? 'Edit Tenant' : 'Add Tenant'}</DialogTitle></DialogHeader>
           <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+            {editing?.portal_access_code && (
+              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
+                <div>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5" /> Tenant Portal Code
+                  </p>
+                  <p className="font-mono text-lg font-bold tracking-wider mt-0.5">{editing.portal_access_code}</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => copyPortalLink(editing)} className="gap-1.5">
+                  {copiedId === editing.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedId === editing.id ? 'Copied' : 'Copy Link'}
+                </Button>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div><Label>First Name</Label><Input value={form.first_name || ''} onChange={e => setForm({ ...form, first_name: e.target.value })} /></div>
               <div><Label>Last Name</Label><Input value={form.last_name || ''} onChange={e => setForm({ ...form, last_name: e.target.value })} /></div>
